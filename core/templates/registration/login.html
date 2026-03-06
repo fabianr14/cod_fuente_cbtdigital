@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Acceso - CBT{% endblock %}
+
+{% block content %}
+<!-- 
+    USAMOS 'fixed inset-0 z-50' PARA CUBRIR TODA LA PANTALLA
+    Esto ignora los márgenes y el header de la plantilla base.
+-->
+<div class="fixed inset-0 z-50 flex items-center justify-center w-full h-full bg-slate-900 overflow-hidden">
+    
+    <!-- IMAGEN DE FONDO (Full Screen) -->
+    <div class="absolute inset-0 z-0">
+        <img src="{% static 'img/login_hero.jpg' %}" 
+             alt="Fondo Bomberos" 
+             class="w-full h-full object-cover opacity-60 transform scale-105 animate-[pulse_10s_ease-in-out_infinite]"
+             onerror="this.style.display='none'">
+        
+        <!-- Gradiente superpuesto para mejorar lectura -->
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/60 to-slate-900/90 backdrop-blur-[2px]"></div>
+    </div>
+
+    <!-- CONTENEDOR TARJETA -->
+    <div class="relative z-10 w-full max-w-md px-6 animate-fade-in">
+        
+        <!-- TARJETA DE CRISTAL (Glassmorphism) -->
+        <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-[2rem] shadow-2xl p-8 md:p-10 relative overflow-hidden">
+            
+            <!-- Brillo superior decorativo -->
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-brand-red to-transparent opacity-80"></div>
+            <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand-red/30 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="text-center mb-8 relative">
+                <!-- LOGO FLOTANTE -->
+                <div class="w-24 h-24 bg-white rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-black/20 border border-white/10 p-3 transform hover:scale-105 transition-transform duration-500">
+                    <img src="{% static 'img/logo_cbt.png' %}" alt="CBT" class="w-full h-full object-contain">
+                </div>
+                
+                <h2 class="text-3xl font-black text-white tracking-tight mb-1">Bienvenido</h2>
+                <p class="text-slate-300 text-sm font-medium tracking-wide">Sistema de Gestión Operativa</p>
+            </div>
+
+            {% if form.errors %}
+            <div class="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-xl text-red-200 text-sm flex items-start gap-3 backdrop-blur-sm">
+                <i class="bi bi-exclamation-triangle-fill text-red-400 mt-0.5"></i>
+                <div>
+                    <span class="font-bold block text-red-100">Acceso denegado</span>
+                    <span class="opacity-80 text-xs">Verifique sus credenciales.</span>
+                </div>
+            </div>
+            {% endif %}
+
+            <form method="post" class="space-y-5">
+                {% csrf_token %}
+                
+                {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+                
+                <!-- USUARIO -->
+                <div class="space-y-1.5">
+                    <label class="block text-[10px] font-bold text-slate-300 uppercase tracking-widest ml-1">Usuario / Cédula</label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="bi bi-person-fill text-slate-400 group-focus-within:text-brand-red transition-colors text-lg"></i>
+                        </div>
+                        <input type="text" name="username" 
+                               class="w-full bg-slate-800/50 border border-slate-600/50 text-white text-sm rounded-xl block pl-11 p-3.5 focus:ring-2 focus:ring-brand-red/50 focus:border-brand-red focus:bg-slate-800 outline-none transition-all placeholder-slate-500 font-medium" 
+                               placeholder="Ingrese su ID" required autofocus autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- CONTRASEÑA -->
+                <div class="space-y-1.5">
+                    <label class="block text-[10px] font-bold text-slate-300 uppercase tracking-widest ml-1">Contraseña</label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="bi bi-lock-fill text-slate-400 group-focus-within:text-brand-red transition-colors text-lg"></i>
+                        </div>
+                        <input type="password" name="password" 
+                               class="w-full bg-slate-800/50 border border-slate-600/50 text-white text-sm rounded-xl block pl-11 p-3.5 focus:ring-2 focus:ring-brand-red/50 focus:border-brand-red focus:bg-slate-800 outline-none transition-all placeholder-slate-500 font-medium tracking-wider" 
+                               placeholder="••••••••" required>
+                    </div>
+                    <!-- Recuperacion de contraseña si existe un servicio de emails implementado-->
+                    <!--<div class="text-right pt-1">
+                        <a href="{% url 'password_reset' %}" class="text-xs font-medium text-slate-400 hover:text-white transition-colors hover:underline">
+                            ¿Olvidó su contraseña?
+                        </a>
+                    </div> -->
+                </div>
+
+                <!-- BOTÓN DE ACCIÓN -->
+                <button type="submit" class="w-full bg-brand-red hover:bg-red-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-red-900/40 transition-all transform hover:-translate-y-0.5 active:scale-[0.98] flex items-center justify-center gap-2 group mt-4 border border-white/10">
+                    <span>Ingresar al Sistema</span>
+                    <i class="bi bi-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </form>
+        </div>
+
+        <div class="text-center mt-8">
+            <p class="text-xs text-white/40 flex items-center justify-center gap-2 font-medium">
+                <i class="bi bi-shield-check text-emerald-500"></i> Conexión Encriptada SSL
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

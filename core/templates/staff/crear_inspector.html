@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Inspector - CBT{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    
+    <!-- ENCABEZADO -->
+    <div class="flex items-center mb-8 pb-4 border-b border-slate-200">
+        <a href="{% url 'gestion_usuarios' %}" class="w-10 h-10 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:border-blue-500 hover:bg-blue-50 flex items-center justify-center transition-all mr-4 shadow-sm group">
+            <i class="bi bi-arrow-left text-lg group-hover:-translate-x-0.5 transition-transform"></i>
+        </a>
+        <div>
+            <h6 class="text-blue-600 font-bold text-xs tracking-widest uppercase mb-0.5">Gestión de Personal</h6>
+            <h2 class="text-2xl font-bold text-slate-800">Registrar Nuevo Inspector</h2>
+        </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-3xl shadow-apple overflow-hidden relative">
+        
+        <!-- Decoración de Fondo (Sutil) -->
+        <div class="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full -mr-20 -mt-20 blur-3xl opacity-50 pointer-events-none"></div>
+
+        <!-- CABECERA VISUAL -->
+        <div class="p-8 border-b border-slate-100 relative z-10">
+            <div class="flex items-center gap-5">
+                
+                <!-- ICONO PSEUDO 3D (Estilo Apple App) -->
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 shadow-lg shadow-blue-600/30 flex items-center justify-center text-white relative overflow-hidden border-t border-white/30">
+                    <!-- Brillo superior para efecto volumen -->
+                    <div class="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent opacity-100"></div>
+                    <!-- Icono central -->
+                    <i class="bi bi-shield-lock-fill text-3xl drop-shadow-md relative z-10"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900">Credenciales de Acceso</h3>
+                    <p class="text-sm text-slate-500 mt-1 max-w-md">El nuevo usuario tendrá permisos de <span class="font-bold text-slate-700">Staff</span> para gestionar turnos y fiscalizar locales.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORMULARIO -->
+        <div class="p-8 relative z-10">
+            <form method="POST" autocomplete="off" class="space-y-8">
+                {% csrf_token %}
+                
+                <!-- SECCIÓN 1: IDENTIDAD -->
+                <div class="bg-slate-50/50 rounded-2xl p-6 border border-slate-100">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-200/60 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-blue-500 flex items-center justify-center shadow-sm">
+                            <i class="bi bi-person-vcard-fill"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Datos Personales</h4>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- CÉDULA -->
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Usuario / Cédula</label>
+                            <div class="relative group">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors"><i class="bi bi-person-badge-fill text-lg"></i></span>
+                                {{ form.cedula }}
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-1 ml-1 flex items-center gap-1">
+                                <i class="bi bi-info-circle"></i> Este será el usuario para iniciar sesión.
+                            </p>
+                        </div>
+
+                        <!-- NOMBRES -->
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Nombres</label>
+                            <div class="relative group">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors"><i class="bi bi-person-fill text-lg"></i></span>
+                                {{ form.first_name }}
+                            </div>
+                        </div>
+
+                        <!-- APELLIDOS -->
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Apellidos</label>
+                            <div class="relative group">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors"><i class="bi bi-person-fill text-lg"></i></span>
+                                {{ form.last_name }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN 2: CONTACTO Y SEGURIDAD -->
+                <div class="bg-slate-50/50 rounded-2xl p-6 border border-slate-100">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-200/60 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-amber-500 flex items-center justify-center shadow-sm">
+                            <i class="bi bi-shield-lock-fill"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Seguridad de la Cuenta</h4>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- EMAIL -->
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Correo Institucional</label>
+                            <div class="relative group">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors"><i class="bi bi-envelope-at-fill text-lg"></i></span>
+                                {{ form.email }}
+                            </div>
+                        </div>
+
+                        <!-- TELÉFONO -->
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Teléfono Móvil</label>
+                            <div class="relative group">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-emerald-600 transition-colors"><i class="bi bi-whatsapp text-lg"></i></span>
+                                {{ form.telefono }}
+                            </div>
+                        </div>
+
+                        <!-- CONTRASEÑA -->
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Contraseña Temporal</label>
+                            <div class="relative group">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-amber-500 transition-colors"><i class="bi bi-key-fill text-lg"></i></span>
+                                {{ form.password }}
+                            </div>
+                            <div class="flex items-center gap-2 mt-2 ml-1 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-lg border border-amber-100 w-max">
+                                <i class="bi bi-exclamation-triangle-fill text-xs"></i>
+                                <span class="text-[10px] font-bold">Se solicitará cambiarla en el primer inicio.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ACCIONES -->
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                    <a href="{% url 'gestion_usuarios' %}" class="px-6 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 hover:text-slate-800 transition-colors">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="flex items-center gap-2 px-8 py-3 bg-slate-900 hover:bg-blue-600 text-white font-bold rounded-xl shadow-lg shadow-slate-900/20 hover:shadow-blue-500/30 transition-all transform active:scale-95 text-sm">
+                        <i class="bi bi-check-circle-fill"></i> Crear Cuenta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Estilos específicos para inputs inyectados por Django Forms */
+    .form-control {
+        width: 100%;
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0; /* Slate 200 */
+        color: #1E293B; /* Slate 800 */
+        border-radius: 0.75rem; /* Rounded-xl */
+        padding-left: 2.5rem; /* Espacio para icono */
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+        font-size: 0.875rem; /* text-sm */
+        font-weight: 500;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .form-control:focus {
+        border-color: #3B82F6; /* Blue 500 */
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    /* Mayúsculas para nombres */
+    .text-uppercase { text-transform: uppercase; }
+</style>
+
+<script>
+    // Forzar Mayúsculas en campos de texto (excepto email y password)
+    document.querySelectorAll('input[type="text"]').forEach(el => {
+        el.addEventListener('input', function() { this.value = this.value.toUpperCase(); });
+    });
+</script>
+{% endblock %}

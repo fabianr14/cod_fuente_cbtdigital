@@ -1,0 +1,34 @@
+# Version de Python
+FROM python:3.10
+
+# Optimizaciones de Python
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Librerías del sistema para GeoDjango (Mapas) y utilidades
+RUN apt-get update && apt-get install -y \
+    binutils \
+    libproj-dev \
+    gdal-bin \
+    libgdal-dev \
+    netcat-openbsd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Crear carpeta de trabajo
+WORKDIR /app
+
+# Instalar requerimientos
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copiar el código
+COPY . /app/
+
+# Usamos una clave falsa solo para este paso de compilación
+RUN DJANGO_SECRET_KEY=build-only-key python manage.py collectstatic --noinput
+
+# Exponer puerto interno
+EXPOSE 8000
+
+# Ejecutar script de entrada + Servidor Gunicorn
+CMD ["/app/entrypoint.sh"]

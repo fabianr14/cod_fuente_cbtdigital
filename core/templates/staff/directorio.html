@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Directorio de Locales{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+
+    <!-- Encabezado -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Directorio de Establecimientos</h1>
+            <p class="text-slate-500 text-sm">Gestión de locales, historial y propiedad.</p>
+        </div>
+        
+        <!-- Buscador -->
+        <div class="relative w-full md:w-96">
+            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="searchInput" onkeyup="filtrarTabla()" placeholder="Buscar por RUC, nombre o dueño..." 
+                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none transition-all text-sm">
+        </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse" id="tablaLocales">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                        <th class="px-6 py-4">Establecimiento</th>
+                        <th class="px-6 py-4">Propietario Actual</th>
+                        <th class="px-6 py-4">Ubicación</th>
+                        <th class="px-6 py-4">Estado</th>
+                        <th class="px-6 py-4 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for local in locales %}
+                    <tr class="hover:bg-slate-50/50 transition-colors group">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800">{{ local.nombre_comercial }}</div>
+                            <div class="text-xs text-slate-400">{{ local.tipo.nombre }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-xs border border-slate-200">
+                                    {{ local.propietario.first_name|first }}
+                                </div>
+                                <div>
+                                    <div class="font-medium text-slate-700">{{ local.propietario.first_name }} {{ local.propietario.last_name }}</div>
+                                    <div class="text-xs text-slate-400">{{ local.propietario.username }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-slate-600">{{ local.parroquia }}</div>
+                            <div class="text-xs text-slate-400 truncate max-w-[150px]">{{ local.direccion }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if local.ubicacion_verificada %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Verificado
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-100">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pendiente
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <!-- Botón Traspaso -->
+                                <button onclick="abrirModalTraspaso('{{ local.id }}', '{{ local.nombre_comercial }}', '{{ local.propietario.username }}')" 
+                                        class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Cambiar Propietario">
+                                    <i class="bi bi-arrow-left-right"></i>
+                                </button>
+                                
+                                <!-- Botón Eliminar -->
+                                <button onclick="abrirModalEliminar('{{ local.id }}', '{{ local.nombre_comercial }}')" 
+                                        class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar Local">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-slate-400">
+                            <i class="bi bi-shop text-4xl mb-3 block"></i>
+                            No hay establecimientos registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODAL ELIMINAR ================= -->
+<div id="modalEliminar" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-300">
+        <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+            <i class="bi bi-exclamation-triangle-fill text-2xl"></i>
+        </div>
+        <h3 class="text-lg font-bold text-center text-slate-800 mb-2">¿Eliminar Negocio?</h3>
+        <p class="text-sm text-center text-slate-500 mb-6">
+            Está a punto de eliminar <strong id="delNombreLocal"></strong>. 
+            <br>
+            <span class="text-xs text-slate-400 mt-2 block">Nota: El propietario NO será eliminado, solo este establecimiento.</span>
+        </p>
+        <form id="formEliminar" method="POST">
+            {% csrf_token %}
+            <div class="flex gap-3">
+                <button type="button" onclick="cerrarModal('modalEliminar')" class="flex-1 py-2.5 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors text-sm">Cancelar</button>
+                <button type="submit" class="flex-1 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-colors text-sm shadow-lg shadow-red-500/30">Sí, Eliminar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================= MODAL TRASPASO (WIZARD) ================= -->
+<div id="modalTraspaso" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transform scale-95 transition-transform duration-300">
+        
+        <div class="bg-slate-50 p-4 border-b border-slate-100 flex justify-between items-center">
+            <h3 class="font-bold text-slate-700"><i class="bi bi-arrow-left-right text-blue-600 mr-2"></i> Traspaso de Dominio</h3>
+            <button onclick="cerrarModal('modalTraspaso')" class="text-slate-400 hover:text-slate-600"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <div class="p-6">
+            <p class="text-xs text-slate-500 mb-4">
+                Transfiriendo: <strong id="trasNombreLocal" class="text-slate-800"></strong> <br>
+                Dueño actual: <span id="trasOldOwner"></span>
+            </p>
+
+            <form id="formTraspaso" method="POST" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="accion" id="trasAccion" value="asignar">
+
+                <!-- PASO 1: BUSCAR CÉDULA -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Cédula Nuevo Dueño</label>
+                    <div class="relative">
+                        <input type="text" name="cedula" id="trasCedula" onkeyup="buscarPersona(this.value)" class="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 outline-none" placeholder="Ingrese Cédula/RUC" required autocomplete="off">
+                        <div id="loaderSearch" class="absolute right-3 top-2.5 hidden">
+                            <div class="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RESULTADO: USUARIO EXISTE -->
+                <div id="boxExiste" class="hidden bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex items-center gap-3 animate-fade-in">
+                    <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+                        <i class="bi bi-check-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-emerald-800 font-bold">Usuario Encontrado</p>
+                        <p class="text-xs text-emerald-600" id="foundName">Juan Pérez</p>
+                    </div>
+                </div>
+
+                <!-- RESULTADO: USUARIO NO EXISTE (CREAR) -->
+                <div id="boxNoExiste" class="hidden space-y-3 animate-fade-in border-t border-slate-100 pt-3">
+                    <div class="bg-amber-50 text-amber-700 text-xs p-2 rounded-lg flex gap-2">
+                        <i class="bi bi-info-circle-fill"></i>
+                        Usuario nuevo. Regístrelo para continuar.
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nombres</label>
+                            <input type="text" name="nombres" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Apellidos</label>
+                            <input type="text" name="apellidos" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Email</label>
+                        <input type="email" name="email" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Celular</label>
+                        <input type="tel" name="telefono" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" id="btnTraspasar" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Confirmar Traspaso
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filtrarTabla() {
+        const input = document.getElementById("searchInput");
+        const filter = input.value.toUpperCase();
+        const table = document.getElementById("tablaLocales");
+        const tr = table.getElementsByTagName("tr");
+
+        for (let i = 1; i < tr.length; i++) {
+            let tdText = tr[i].innerText;
+            if (tdText.toUpperCase().indexOf(filter) > -1) {
+                tr[i].style.display = "";
+            } else {
+                tr[i].style.display = "none";
+            }
+        }
+    }
+
+    // --- MODALES ---
+    function abrirModalEliminar(id, nombre) {
+        document.getElementById('delNombreLocal').innerText = nombre;
+        document.getElementById('formEliminar').action = `/panel-operativo/local/eliminar/${id}/`;
+        mostrarModal('modalEliminar');
+    }
+
+    function abrirModalTraspaso(id, nombre, dueno) {
+        document.getElementById('trasNombreLocal').innerText = nombre;
+        document.getElementById('trasOldOwner').innerText = dueno;
+        document.getElementById('formTraspaso').action = `/panel-operativo/local/traspaso/${id}/`;
+        // Reset form
+        document.getElementById('formTraspaso').reset();
+        document.getElementById('boxExiste').classList.add('hidden');
+        document.getElementById('boxNoExiste').classList.add('hidden');
+        document.getElementById('btnTraspasar').disabled = true;
+        mostrarModal('modalTraspaso');
+    }
+
+    function mostrarModal(id) {
+        const m = document.getElementById(id);
+        m.classList.remove('hidden');
+        setTimeout(() => {
+            m.classList.remove('opacity-0');
+            m.querySelector('div').classList.remove('scale-95');
+            m.querySelector('div').classList.add('scale-100');
+        }, 10);
+    }
+
+    function cerrarModal(id) {
+        const m = document.getElementById(id);
+        m.classList.add('opacity-0');
+        m.querySelector('div').classList.remove('scale-100');
+        m.querySelector('div').classList.add('scale-95');
+        setTimeout(() => m.classList.add('hidden'), 300);
+    }
+
+    // --- LOGICA AJAX TRASPASO ---
+    let timeout = null;
+    function buscarPersona(cedula) {
+        clearTimeout(timeout);
+        const loader = document.getElementById('loaderSearch');
+        const boxExiste = document.getElementById('boxExiste');
+        const boxNoExiste = document.getElementById('boxNoExiste');
+        const btn = document.getElementById('btnTraspasar');
+        const inputAccion = document.getElementById('trasAccion');
+        
+
+        if(cedula.length < 10) {
+            boxExiste.classList.add('hidden');
+            boxNoExiste.classList.add('hidden');
+            btn.disabled = true;
+            return;
+        }
+
+        loader.classList.remove('hidden');
+
+        timeout = setTimeout(() => {
+            fetch(`/api/staff/buscar-persona/?cedula=${cedula}`)
+            .then(res => res.json())
+            .then(data => {
+                loader.classList.add('hidden');
+                if (data.existe) {
+                    // CASO: USUARIO EXISTE
+                    boxExiste.classList.remove('hidden');
+                    boxNoExiste.classList.add('hidden');
+                    document.getElementById('foundName').innerText = data.nombre;
+                    inputAccion.value = 'asignar';
+                    
+                    document.querySelectorAll('#boxNoExiste input').forEach(i => i.required = false);
+                    btn.innerHTML = "Confirmar Traspaso";
+                    btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                    btn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                } else {
+                    // CASO: USUARIO NO EXISTE (NUEVO)
+                    boxExiste.classList.add('hidden');
+                    boxNoExiste.classList.remove('hidden');
+                    inputAccion.value = 'crear_asignar';
+                    
+                    document.querySelectorAll('#boxNoExiste input').forEach(i => i.required = true);
+                    
+                    // Cambio visual del botón para indicar creación
+                    btn.innerHTML = `<i class="bi bi-person-plus-fill mr-2"></i> Registrar y Asignar RUC: ${cedula}`;
+                    btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                    btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                }
+                btn.disabled = false;
+            });
+        }, 500); 
+    }
+</script>
+{% endblock %}

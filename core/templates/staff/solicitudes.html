@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Solicitudes - CBT{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+
+    <!-- ENCABEZADO -->
+    <div class="flex flex-col md:flex-row justify-between items-end mb-6 gap-4 border-b border-slate-200 pb-6">
+        <div class="flex items-center gap-4">
+            <a href="{% url 'dashboard_staff' %}" class="w-10 h-10 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-brand-red hover:border-brand-red hover:bg-red-50 flex items-center justify-center transition-all shadow-sm">
+                <i class="bi bi-arrow-left text-lg"></i>
+            </a>
+            <div>
+                <h6 class="text-amber-500 font-bold text-xs tracking-widest uppercase mb-0.5">Gestión de Trámites</h6>
+                <h2 class="text-2xl font-bold text-slate-800">Solicitudes Entrantes</h2>
+            </div>
+        </div>
+        
+        <!-- Buscador Global -->
+        <form method="GET" class="relative w-full md:w-72 group">
+            <input type="hidden" name="filtro" value="{{ filtro_actual }}">
+            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-red transition-colors"></i>
+            <input type="text" name="q" value="{{ query }}" class="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all placeholder-slate-400 shadow-sm" placeholder="Buscar local, RUC..." onchange="this.form.submit()">
+        </form>
+    </div>
+
+    <!-- BARRA DE FILTROS CON CONTADORES -->
+    <div class="flex flex-wrap gap-2 mb-8">
+        <a href="?filtro=todos{% if query %}&q={{ query }}{% endif %}" 
+           class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all shadow-sm flex items-center gap-2 {% if filtro_actual == 'todos' %}bg-slate-800 text-white border-slate-800{% else %}bg-white text-slate-600 border-slate-200 hover:bg-slate-50{% endif %}">
+            Todas <span class="px-1.5 py-0.5 rounded-full bg-white/20 text-[9px]">{{ conteos.total }}</span>
+        </a>
+        
+        <a href="?filtro=urgente{% if query %}&q={{ query }}{% endif %}" 
+           class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all shadow-sm flex items-center gap-2 {% if filtro_actual == 'urgente' %}bg-red-50 text-red-600 border-red-200{% else %}bg-white text-slate-600 border-slate-200 hover:border-red-300 hover:text-red-500{% endif %}">
+            <i class="bi bi-exclamation-circle-fill"></i> Urgentes / Hoy 
+            <span class="px-1.5 py-0.5 rounded-full {% if filtro_actual == 'urgente' %}bg-red-200 text-red-800{% else %}bg-slate-100 text-slate-500{% endif %} text-[9px]">{{ conteos.urgentes }}</span>
+        </a>
+        
+        <a href="?filtro=manana{% if query %}&q={{ query }}{% endif %}" 
+           class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all shadow-sm flex items-center gap-2 {% if filtro_actual == 'manana' %}bg-amber-50 text-amber-600 border-amber-200{% else %}bg-white text-slate-600 border-slate-200 hover:border-amber-300 hover:text-amber-500{% endif %}">
+            Mañana <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px]">{{ conteos.manana }}</span>
+        </a>
+        
+        <a href="?filtro=tarde{% if query %}&q={{ query }}{% endif %}" 
+           class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all shadow-sm flex items-center gap-2 {% if filtro_actual == 'tarde' %}bg-indigo-50 text-indigo-600 border-indigo-200{% else %}bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-500{% endif %}">
+            Tarde <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px]">{{ conteos.tarde }}</span>
+        </a>
+    </div>
+
+    <!-- LISTA DE TARJETAS -->
+    <div class="space-y-4">
+        {% for turno in pendientes %}
+        <div class="group relative bg-white border border-slate-200 rounded-2xl p-0 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col md:flex-row items-stretch">
+            
+            <!-- Banda de Estado -->
+            <div class="absolute left-0 top-0 bottom-0 w-1.5 md:w-1 
+                {% if turno.agenda.fecha <= hoy %}bg-red-500 animate-pulse
+                {% elif turno.agenda.fecha > hoy %}bg-emerald-400
+                {% else %}bg-slate-300{% endif %}">
+            </div>
+
+            <!-- 1. Fecha -->
+            <div class="w-full md:w-40 bg-slate-50/50 border-b md:border-b-0 md:border-r border-slate-100 p-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 text-center">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">{{ turno.agenda.fecha|date:"F" }}</span>
+                    <span class="text-3xl font-black text-slate-800 leading-none block">{{ turno.agenda.fecha|date:"d" }}</span>
+                    <span class="text-[10px] font-mono text-slate-400 block mt-1">{{ turno.agenda.fecha|date:"Y" }}</span>
+                </div>
+                <div class="md:mt-3">
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-bold uppercase
+                        {% if turno.bloque == 'MANANA' %}bg-amber-50 text-amber-700 border-amber-100{% else %}bg-indigo-50 text-indigo-700 border-indigo-100{% endif %}">
+                        {{ turno.get_bloque_display }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- 2. Detalles -->
+            <div class="flex-1 p-5 flex flex-col justify-center">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-slate-400 flex items-center gap-1">
+                        <i class="bi bi-shop"></i> {{ turno.establecimiento.tipo.nombre }}
+                    </span>
+                    <span class="h-3 w-px bg-slate-200"></span>
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-blue-500 flex items-center gap-1">
+                        <i class="bi bi-geo"></i> {{ turno.establecimiento.get_parroquia_display }}
+                    </span>
+                    {% if turno.agenda.fecha <= hoy %}
+                    <span class="ml-auto text-[9px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">PRIORIDAD ALTA</span>
+                    {% endif %}
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-800 mb-1 leading-tight">{{ turno.establecimiento.nombre_comercial }}</h3>
+                <p class="text-xs text-slate-500 flex items-center gap-1.5 mb-3">
+                    <i class="bi bi-person-circle text-slate-400"></i> {{ turno.establecimiento.propietario.first_name }}
+                    <span class="text-slate-300">|</span>
+                    <span class="font-mono">{{ turno.establecimiento.propietario.perfil.ruc }}</span>
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3 border-t border-slate-50 mt-auto">
+                    <div class="flex items-start gap-2 text-xs text-slate-500">
+                        <i class="bi bi-geo-alt mt-0.5 text-slate-400"></i>
+                        <span class="line-clamp-1" title="{{ turno.establecimiento.direccion }}">{{ turno.establecimiento.direccion }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Acciones -->
+            <div class="w-full md:w-auto p-4 bg-slate-50/30 border-t md:border-t-0 md:border-l border-slate-100 flex flex-row md:flex-col items-center justify-center gap-3">
+                <a href="{% url 'gestionar_turno' turno.id 'confirmar' %}?next=solicitudes" class="flex-1 md:flex-none w-full md:w-32 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2">
+                    <i class="bi bi-check-lg"></i> Aprobar
+                </a>
+                <a href="{% url 'gestionar_turno' turno.id 'rechazar' %}?next=solicitudes" class="flex-1 md:flex-none w-full md:w-32 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 font-bold text-xs transition-all flex items-center justify-center gap-2" onclick="return confirm('¿Rechazar?');">
+                    <i class="bi bi-x-lg"></i> Rechazar
+                </a>
+            </div>
+
+        </div>
+        {% empty %}
+        <div class="text-center py-20 border-2 border-dashed border-slate-200 rounded-3xl bg-slate-50/50">
+            <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+                <i class="bi bi-inbox-fill text-4xl"></i>
+            </div>
+            <h3 class="text-slate-800 font-bold text-lg">Bandeja Limpia</h3>
+            <p class="text-slate-400 text-sm">No hay solicitudes pendientes con estos filtros.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- PAGINACIÓN -->
+    {% if pendientes.has_other_pages %}
+    <div class="mt-8 flex items-center justify-between border-t border-slate-200 pt-6">
+        <span class="text-xs text-slate-400 font-medium">Pág {{ pendientes.number }} de {{ pendientes.paginator.num_pages }}</span>
+        <div class="flex gap-2">
+            {% if pendientes.has_previous %}
+            <a href="?page={{ pendientes.previous_page_number }}&filtro={{ filtro_actual }}{% if query %}&q={{ query }}{% endif %}" class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-brand-red transition-colors">Anterior</a>
+            {% endif %}
+            {% if pendientes.has_next %}
+            <a href="?page={{ pendientes.next_page_number }}&filtro={{ filtro_actual }}{% if query %}&q={{ query }}{% endif %}" class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-brand-red transition-colors">Siguiente</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}Usuarios - CBT{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+
+    <!-- ENCABEZADO -->
+    <div class="flex flex-col md:flex-row justify-between items-end mb-8 gap-4 border-b border-slate-200 pb-6">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-slate-900/20">
+                <i class="bi bi-people-fill text-2xl"></i>
+            </div>
+            <div>
+                <h6 class="text-blue-600 font-bold text-xs tracking-widest uppercase mb-1">Base de Datos</h6>
+                <h1 class="text-3xl font-bold text-slate-800 tracking-tight">Gestión de Usuarios</h1>
+            </div>
+        </div>
+        
+        {% if request.user.is_superuser %}
+        <a href="{% url 'crear_inspector' %}" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
+            <i class="bi bi-shield-plus"></i> Nuevo Inspector
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- BARRA DE BÚSQUEDA -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-2 shadow-sm mb-8 flex items-center">
+        <div class="pl-4 text-slate-400"><i class="bi bi-search text-lg"></i></div>
+        <form method="GET" class="w-full">
+            <input type="text" name="q" value="{{ query }}" 
+                   class="w-full p-3 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 text-sm font-medium" 
+                   placeholder="Buscar por Cédula, Nombre, Apellido o RUC..." 
+                   autocomplete="off">
+        </form>
+        {% if query %}
+            <a href="{% url 'gestion_usuarios' %}" class="px-4 text-xs font-bold text-red-500 hover:text-red-700">Borrar</a>
+        {% endif %}
+    </div>
+
+    <!-- LISTA DE USUARIOS (Card View en Móvil / Table en Desktop) -->
+    <div class="bg-white border border-slate-200 rounded-3xl shadow-apple overflow-hidden flex flex-col">
+        
+        <!-- Header Tabla -->
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Directorio Activo</span>
+            <span class="bg-white border border-slate-200 text-slate-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+                Total: {{ usuarios.paginator.count }}
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-white text-slate-400 border-b border-slate-100 hidden md:table-header-group">
+                    <tr>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Usuario</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Contacto</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Rol</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50">
+                    {% for u in usuarios %}
+                    <tr class="hover:bg-slate-50 transition-colors group block md:table-row">
+                        
+                        <!-- COLUMNA USUARIO -->
+                        <td class="px-6 py-4 block md:table-cell">
+                            <div class="flex items-center gap-4">
+                                <!-- Avatar con iniciales -->
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shadow-sm border-2 border-white 
+                                    {% if u.is_staff %}bg-gradient-to-br from-slate-700 to-slate-900 text-white{% else %}bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600{% endif %}">
+                                    {{ u.first_name|first }}{{ u.last_name|first }}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-800 text-sm">{{ u.first_name }} {{ u.last_name }}</div>
+                                    <div class="flex items-center gap-2 mt-0.5">
+                                        <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 rounded border border-slate-200">{{ u.username }}</span>
+                                        {% if u.perfil.ruc %}
+                                            <span class="text-[10px] text-slate-400 border-l border-slate-300 pl-2">RUC: {{ u.perfil.ruc }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- COLUMNA CONTACTO -->
+                        <td class="px-6 py-2 md:py-4 block md:table-cell pl-[4.5rem] md:pl-6">
+                            <div class="flex flex-col gap-1">
+                                {% if u.email %}
+                                    <div class="flex items-center gap-2 text-xs text-slate-600">
+                                        <i class="bi bi-envelope text-slate-400"></i> {{ u.email }}
+                                    </div>
+                                {% endif %}
+                                {% if u.perfil.telefono %}
+                                    <div class="flex items-center gap-2 text-xs text-slate-600">
+                                        <i class="bi bi-telephone text-slate-400"></i> {{ u.perfil.telefono }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- COLUMNA ROL -->
+                        <td class="px-6 py-2 md:py-4 block md:table-cell pl-[4.5rem] md:pl-6">
+                            {% if u.is_staff %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-white shadow-sm border border-slate-700">
+                                    <i class="bi bi-shield-check"></i> INSPECTOR
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-white text-slate-600 border border-slate-200">
+                                    CIUDADANO
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- COLUMNA ACCIONES -->
+                        <td class="px-6 py-4 text-right block md:table-cell border-t md:border-t-0 border-slate-50 mt-2 md:mt-0">
+                            <!-- Quitamos la opacidad para asegurar visibilidad -->
+                            <div class="flex items-center justify-end gap-2">
+                                
+                                <a href="{% url 'detalle_usuario' u.id %}" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 flex items-center justify-center transition-all" title="Ver Ficha">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                <a href="{% url 'editar_usuario' u.id %}" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:text-amber-600 hover:border-amber-200 hover:bg-amber-50 flex items-center justify-center transition-all" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                
+                                <!-- BOTÓN ELIMINAR (DESACTIVAR) -->
+                                <!-- Solo se oculta si el usuario de la fila ES superusuario -->
+                                {% if not u.is_superuser %}
+                                    <div class="w-px h-4 bg-slate-200 mx-1"></div>
+                                    
+                                    <a href="{% url 'eliminar_usuario' u.id %}" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 hover:bg-red-50 flex items-center justify-center transition-all" 
+                                       onclick="return confirm('¿Desactivar usuario {{ u.username }}? Esta acción impedirá el acceso.');" title="Desactivar Cuenta">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="px-6 py-20 text-center">
+                            <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300 border border-slate-100">
+                                <i class="bi bi-search text-3xl"></i>
+                            </div>
+                            <p class="text-slate-500 font-medium">No se encontraron usuarios activos.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PAGINACIÓN -->
+        {% if usuarios.has_other_pages %}
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+            <span class="text-xs text-slate-500 font-medium">
+                Pág {{ usuarios.number }} de {{ usuarios.paginator.num_pages }}
+            </span>
+            
+            <div class="flex gap-2">
+                {% if usuarios.has_previous %}
+                <a href="?page={{ usuarios.previous_page_number }}{% if query %}&q={{ query }}{% endif %}" class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-brand-red transition-colors">Anterior</a>
+                {% endif %}
+                
+                {% if usuarios.has_next %}
+                <a href="?page={{ usuarios.next_page_number }}{% if query %}&q={{ query }}{% endif %}" class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-brand-red transition-colors">Siguiente</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    /* Animación suave en hover de filas */
+    tr.group:hover td {
+        color: #1e293b; /* Slate 800 */
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+{% load l10n static %}
+{% block title %}Ficha Técnica - CBT{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<div class="max-w-6xl mx-auto">
+
+    <!-- ENCABEZADO RESPONSIVE -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 border-b border-slate-200 pb-6">
+        <div class="flex items-center gap-4 w-full md:w-auto">
+            <a href="{% url 'directorio_establecimientos' %}" class="w-10 h-10 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-brand-red hover:border-brand-red hover:bg-red-50 flex items-center justify-center transition-all shadow-sm shrink-0">
+                <i class="bi bi-arrow-left text-lg"></i>
+            </a>
+            <div class="min-w-0 flex-1">
+                <h6 class="text-emerald-600 font-bold text-xs tracking-widest uppercase mb-0.5">Base de Datos</h6>
+                <h2 class="text-xl md:text-3xl font-bold text-slate-800 truncate">{{ local.nombre_comercial }}</h2>
+                <p class="text-xs text-slate-500 font-mono mt-0.5">RUC: {{ local.propietario.perfil.ruc }}</p>
+            </div>
+        </div>
+        
+        <!-- ACCIÓN PRINCIPAL -->
+        <a href="{% url 'agendar_presencial_detalle' local.id %}" class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg shadow-slate-900/20 hover:shadow-emerald-500/30 transition-all transform active:scale-95">
+            <i class="bi bi-calendar-plus"></i> <span>Agendar Turno</span>
+        </a>
+    </div>
+
+    <!-- FORMULARIO GLOBAL -->
+    <form method="POST" id="formFicha">
+        {% csrf_token %}
+        
+        <!-- PESTAÑAS (Estilo iOS Segmented Control) -->
+        <div class="bg-slate-100 p-1 rounded-2xl border border-slate-200/60 shadow-inner flex w-full md:w-auto md:inline-flex mb-6 overflow-x-auto">
+            <button onclick="switchTab('datos')" id="tab-datos" type="button" class="flex-1 md:w-40 py-2.5 text-xs font-bold rounded-xl transition-all text-slate-800 bg-white shadow-sm flex items-center justify-center gap-2 whitespace-nowrap">
+                <i class="bi bi-pencil-square"></i> Datos
+            </button>
+            <button onclick="switchTab('mapa')" id="tab-mapa" type="button" class="flex-1 md:w-40 py-2.5 text-xs font-bold rounded-xl transition-all text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 whitespace-nowrap">
+                <i class="bi bi-geo-alt-fill"></i> Ubicación
+                {% if not local.ubicacion %}<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>{% endif %}
+            </button>
+            <button onclick="switchTab('historial')" id="tab-historial" type="button" class="flex-1 md:w-40 py-2.5 text-xs font-bold rounded-xl transition-all text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 whitespace-nowrap">
+                <i class="bi bi-clock-history"></i> Historial
+            </button>
+        </div>
+
+        <!-- CONTENIDO -->
+        <div class="tab-content relative min-h-[500px]">
+            
+            <!-- 1. PESTAÑA: DATOS GENERALES -->
+            <div id="content-datos" class="grid grid-cols-1 lg:grid-cols-12 gap-6 transition-opacity duration-300">
+                
+                <!-- Formulario de Edición -->
+                <div class="lg:col-span-8 bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-apple">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                        <div class="w-10 h-10 rounded-xl bg-slate-50 text-slate-500 flex items-center justify-center border border-slate-100"><i class="bi bi-shop text-lg"></i></div>
+                        <h3 class="font-bold text-slate-800 text-lg">Información del Establecimiento</h3>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="md:col-span-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Nombre Comercial</label>
+                            <input type="text" name="nombre_comercial" value="{{ local.nombre_comercial }}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all uppercase">
+                        </div>
+                        <div class="md:col-span-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Razón Social</label>
+                            <input type="text" name="razon_social" value="{{ local.razon_social }}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all uppercase">
+                        </div>
+                        <div class="md:col-span-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Giro de Negocio</label>
+                            <div class="relative">
+                                <select name="tipo" class="w-full bg-white border border-slate-200 rounded-xl pl-4 pr-8 py-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none appearance-none cursor-pointer">
+                                    {% for t in tipos %}
+                                        <option value="{{ t.id }}" {% if local.tipo.id == t.id %}selected{% endif %}>{{ t.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                                <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </div>
+                        <div class="md:col-span-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Parroquia / Zona</label>
+                            <div class="relative">
+                                <select name="parroquia" class="w-full bg-white border border-slate-200 rounded-xl pl-4 pr-8 py-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none appearance-none cursor-pointer">
+                                    {% for codigo, nombre in parroquias %}
+                                        <option value="{{ codigo }}" {% if local.parroquia == codigo %}selected{% endif %}>{{ nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                                <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 ml-1">Dirección Exacta</label>
+                            <input type="text" name="direccion" value="{{ local.direccion }}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all uppercase">
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-slate-100 flex justify-end">
+                        <button type="submit" class="px-8 py-3 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg shadow-slate-900/20 hover:shadow-emerald-500/30 transition-all flex items-center gap-2 transform active:scale-95 text-sm">
+                            <i class="bi bi-save"></i> Guardar Cambios
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjeta de Propietario (Info) -->
+                <div class="lg:col-span-4">
+                    <div class="bg-gradient-to-b from-slate-800 to-slate-900 text-white rounded-3xl p-6 shadow-xl h-full relative overflow-hidden">
+                        <!-- Decoración -->
+                        <div class="absolute top-0 right-0 w-40 h-40 bg-emerald-500 opacity-10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+                        
+                        <div class="relative z-10 text-center mb-8 mt-4">
+                            <div class="w-24 h-24 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4 border border-white/20 shadow-inner">
+                                <span class="text-3xl font-black text-white">{{ local.propietario.first_name|first }}</span>
+                            </div>
+                            <h4 class="font-bold text-lg">{{ local.propietario.first_name }} {{ local.propietario.last_name }}</h4>
+                            <div class="mt-2 inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider">
+                                Propietario
+                            </div>
+                        </div>
+
+                        <div class="space-y-4 relative z-10">
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center">
+                                <span class="text-slate-400 text-xs uppercase font-bold">RUC</span>
+                                <span class="font-mono text-sm font-bold">{{ local.propietario.perfil.ruc }}</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center">
+                                <span class="text-slate-400 text-xs uppercase font-bold">Teléfono</span>
+                                <span class="text-sm font-bold">{{ local.propietario.perfil.telefono|default:"--" }}</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center">
+                                <span class="text-slate-400 text-xs uppercase font-bold">Usuario</span>
+                                <span class="text-sm font-bold">{{ local.propietario.username }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-8 text-center">
+                            <a href="{% url 'detalle_usuario' local.propietario.id %}" class="text-xs text-slate-400 hover:text-white hover:underline transition-colors">Ver Perfil Completo &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PESTAÑA: MAPA (Staff puede editar) -->
+            <div id="content-mapa" class="hidden transition-opacity duration-300">
+                <div class="bg-white border border-slate-200 rounded-3xl shadow-apple overflow-hidden p-1">
+                    
+                    <div class="relative h-[500px] w-full bg-slate-100 rounded-2xl overflow-hidden">
+                        <div id="map" class="w-full h-full z-0"></div>
+                        
+                        <!-- Controles Flotantes -->
+                        <div class="absolute top-4 right-4 z-[400] flex flex-col gap-2">
+                            <button type="button" onclick="activarMapaManual()" class="bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl shadow-md text-xs font-bold flex items-center gap-2 border border-slate-200 transition-all active:scale-95">
+                                <i class="bi bi-cursor"></i> Centrar Mapa
+                            </button>
+                        </div>
+                        
+                        <div class="absolute bottom-4 left-4 right-4 z-[400]">
+                            <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg transition-all text-sm flex items-center justify-center gap-2">
+                                <i class="bi bi-geo-alt-fill"></i> Guardar Nueva Ubicación
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inputs Ocultos -->
+                    <input type="hidden" name="latitud" id="lat" value="{{ local.ubicacion.y|unlocalize }}">
+                    <input type="hidden" name="longitud" id="lng" value="{{ local.ubicacion.x|unlocalize }}">
+                </div>
+            </div>
+
+            <!-- 3. PESTAÑA: HISTORIAL (TABLA RESPONSIVE A TARJETAS) -->
+            <div id="content-historial" class="hidden transition-opacity duration-300">
+                <div class="bg-white border border-slate-200 rounded-3xl shadow-apple overflow-hidden flex flex-col">
+                    <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wide flex items-center gap-2">
+                            <i class="bi bi-clock-history text-blue-500"></i> Registro Histórico
+                        </h3>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <!-- Tabla Flexible: Block en móvil, Table en Desktop -->
+                        <table class="w-full text-left text-sm min-w-[600px] md:min-w-0">
+                            <thead class="bg-white text-slate-400 border-b border-slate-100 text-[10px] uppercase font-bold tracking-wider hidden md:table-header-group">
+                                <tr>
+                                    <th class="px-6 py-3">Fecha</th>
+                                    <th class="px-4 py-3 text-center">Estado</th>
+                                    <th class="px-6 py-3">Notas</th>
+                                    <th class="px-6 py-3 text-right">Inspector</th>
+                                </tr>
+                            </thead>
+                            <!-- Cuerpo de Tabla Adaptable -->
+                            <tbody class="block md:table-row-group space-y-4 md:space-y-0 p-4 md:p-0">
+                                {% for turno in historial %}
+                                <!-- Fila: Block (Tarjeta) en Móvil, Table-row en Desktop -->
+                                <tr class="bg-white md:bg-transparent border border-slate-200 md:border-0 rounded-2xl md:rounded-none p-4 md:p-0 hover:bg-slate-50 transition-colors group block md:table-row shadow-sm md:shadow-none md:border-b md:border-slate-50 relative">
+                                    
+                                    <!-- FECHA -->
+                                    <td class="px-0 md:px-6 py-1 md:py-4 align-top block md:table-cell border-b md:border-0 border-slate-50 pb-2 md:pb-0 mb-2 md:mb-0">
+                                        <div class="flex justify-between md:block items-center">
+                                            <div class="font-bold text-slate-800 text-base md:text-sm">{{ turno.agenda.fecha|date:"d/m/Y" }}</div>
+                                            <div class="text-[10px] text-slate-400 mt-0.5 bg-slate-100 px-1.5 rounded font-medium inline-block">{{ turno.get_bloque_display }}</div>
+                                        </div>
+                                    </td>
+
+                                    <!-- ESTADO -->
+                                    <td class="px-0 md:px-4 py-1 md:py-4 text-left md:text-center align-top block md:table-cell mb-2 md:mb-0">
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase md:hidden mr-2">Estado:</span>
+                                        {% if turno.estado == 'CONFIRMADO' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">APROBADO</span>
+                                        {% elif turno.estado == 'PENDIENTE' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-100">REVISIÓN</span>
+                                        {% elif turno.estado == 'RECHAZADO' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-red-50 text-red-700 border border-red-100">RECHAZADO</span>
+                                        {% elif turno.estado == 'TERMINADO' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-100">FINALIZADO</span>
+                                        {% else %}
+                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">NO REALIZADA</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- NOTAS -->
+                                    <td class="px-0 md:px-6 py-1 md:py-4 align-top block md:table-cell">
+                                        {% if turno.referencia_ubicacion %}
+                                            <div class="flex items-center gap-1 text-[10px] text-blue-500 mb-1"><i class="bi bi-pin-map"></i> {{ turno.referencia_ubicacion }}</div>
+                                        {% endif %}
+                                        <div class="text-xs text-slate-500 leading-relaxed">{{ turno.observaciones|default:"Sin observaciones" }}</div>
+                                    </td>
+
+                                    <!-- INSPECTOR -->
+                                    <td class="px-0 md:px-6 py-1 md:py-4 text-left md:text-right align-top block md:table-cell border-t md:border-t-0 border-slate-50 mt-2 md:mt-0 pt-2 md:pt-0">
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase md:hidden mr-2">Insp:</span>
+                                        <span class="text-xs text-slate-400">{{ turno.inspector.first_name|default:"--" }}</span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="px-6 py-20 text-center text-slate-400 block md:table-cell">
+                                        <i class="bi bi-folder-x text-3xl block mb-2 opacity-50"></i>
+                                        No hay historial registrado.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // --- SISTEMA DE PESTAÑAS ---
+    function switchTab(tabName) {
+        const tabs = ['datos', 'mapa', 'historial'];
+        
+        // Clases para Tab Activo vs Inactivo
+        const activeClass = "flex-1 md:w-40 py-2.5 text-xs font-bold rounded-xl transition-all text-slate-800 bg-white shadow-sm flex items-center justify-center gap-2 whitespace-nowrap transform active:scale-95";
+        const inactiveClass = "flex-1 md:w-40 py-2.5 text-xs font-bold rounded-xl transition-all text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 whitespace-nowrap hover:bg-white/50";
+
+        tabs.forEach(t => {
+            const btn = document.getElementById('tab-' + t);
+            const content = document.getElementById('content-' + t);
+            
+            if (t === tabName) {
+                btn.className = activeClass;
+                content.classList.remove('hidden');
+                if (t === 'mapa') setTimeout(() => { map.invalidateSize(); }, 100);
+            } else {
+                btn.className = inactiveClass;
+                content.classList.add('hidden');
+            }
+        });
+    }
+
+    // --- MAPA ---
+    const defaultLat = 0.8119;
+    const defaultLng = -77.7173;
+    
+    let localLatStr = "{{ local.ubicacion.y|unlocalize|default:'' }}";
+    let localLngStr = "{{ local.ubicacion.x|unlocalize|default:'' }}";
+    let hasLocation = (localLatStr !== "" && localLngStr !== "" && localLatStr !== "0.00000000");
+    
+    let lat = hasLocation ? parseFloat(localLatStr) : defaultLat;
+    let lng = hasLocation ? parseFloat(localLngStr) : defaultLng;
+
+    var map = L.map('map', {
+        zoomControl: false, 
+        scrollWheelZoom: false, 
+        dragging: !L.Browser.mobile 
+    }).setView([lat, lng], hasLocation ? 17 : 14);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
+
+    var marker;
+    var redIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    });
+
+    if (hasLocation) {
+        marker = L.marker([lat, lng], {draggable: true, icon: redIcon}).addTo(map);
+        marker.on('dragend', function(e) { actualizarInputs(e.target.getLatLng()); });
+    }
+
+    function activarMapaManual() {
+        let center = map.getCenter();
+        if (!marker) {
+            marker = L.marker(center, {draggable: true, icon: redIcon}).addTo(map);
+            actualizarInputs(center);
+            marker.on('dragend', function(e) { actualizarInputs(e.target.getLatLng()); });
+        }
+        map.setView(center, 16);
+    }
+
+    map.on('click', function(e) {
+        if (marker) marker.setLatLng(e.latlng);
+        else {
+            marker = L.marker(e.latlng, {draggable: true, icon: redIcon}).addTo(map);
+            marker.on('dragend', function(e) { actualizarInputs(e.target.getLatLng()); });
+        }
+        actualizarInputs(e.latlng);
+    });
+
+    function actualizarInputs(latlng) {
+        document.getElementById('lat').value = latlng.lat.toFixed(8);
+        document.getElementById('lng').value = latlng.lng.toFixed(8);
+    }
+    
+    document.querySelectorAll('input[type="text"]').forEach(el => {
+        el.addEventListener('input', function() { this.value = this.value.toUpperCase(); });
+    });
+</script>
+{% endblock %}

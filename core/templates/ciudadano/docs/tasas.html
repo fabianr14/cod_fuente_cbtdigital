@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Cuadro Tarifario {{ anio_fiscal }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Botones Flotantes -->
+    <div class="flex justify-between items-center mb-6 d-print-none">
+        
+        <!-- BOTÓN VOLVER INTELIGENTE -->
+        <a href="{% if user.is_authenticated %}{% url 'home_ciudadano' %}{% else %}/{% endif %}" 
+           class="text-sm font-bold text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors">
+            <i class="bi bi-arrow-left"></i> 
+            {% if user.is_authenticated %}Volver al Portal{% else %}Volver al Inicio{% endif %}
+        </a>
+
+        <button onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-bold hover:bg-slate-700 transition-colors">
+            <i class="bi bi-printer mr-2"></i> Imprimir / Guardar PDF
+        </button>
+    </div>
+
+    <!-- HOJA DEL DOCUMENTO -->
+    <div class="bg-white shadow-2xl p-12 min-h-[29.7cm] relative overflow-hidden border border-slate-200/50" id="print-area">
+        <!-- Marca de Agua -->
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none select-none">
+            <img src="{% static 'img/logo_cbt.png' %}" alt="Watermark" class="w-96 grayscale">
+        </div>
+
+        <!-- Encabezado -->
+        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-6 mb-8 relative z-10">
+            <div class="flex items-center gap-4">
+                <img src="{% static 'img/logo_cbt.png' %}" class="w-16 h-auto">
+                <div>
+                    <h1 class="text-xl font-black uppercase tracking-tight text-slate-900">Cuerpo de Bomberos</h1>
+                    <p class="text-xs font-bold uppercase tracking-widest text-slate-500">Tulcán - Carchi</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <h2 class="text-lg font-bold text-slate-800 uppercase">Cuadro Tarifario</h2>
+                <p class="text-sm font-medium text-slate-600">Periodo Fiscal {{ anio_fiscal }}</p>
+            </div>
+        </div>
+
+        <!-- Contenido Dinámico -->
+        <div class="prose max-w-none relative z-10">
+            <p class="text-sm text-slate-600 mb-6 text-justify">
+                De conformidad con la Ordenanza Municipal vigente, se establecen los siguientes valores para la emisión del Permiso de Funcionamiento anual.
+            </p>
+
+            <table class="w-full text-left border-collapse text-sm mb-8">
+                <thead>
+                    <tr class="border-b-2 border-slate-800">
+                        <th class="py-3 font-bold text-slate-900">Giro de Negocio</th>
+                        <th class="py-3 font-bold text-slate-900">Descripción</th>
+                        <th class="py-3 font-bold text-slate-900 text-right">Valor Anual</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-700">
+                    {% for tasa in tasas %}
+                    <tr>
+                        <td class="py-3 font-bold text-slate-900">{{ tasa.tipo.nombre }}</td>
+                        <td class="py-3 text-slate-600">{{ tasa.descripcion }}</td>
+                        <td class="py-3 text-right font-mono font-bold text-emerald-700">$ {{ tasa.valor }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="py-8 text-center text-slate-400 italic">No hay tasas registradas actualmente.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg text-xs text-slate-600 mb-8">
+                <strong>Nota:</strong> Los valores no incluyen especies valoradas ni servicios administrativos adicionales. El pago debe realizarse en las ventanillas de recaudación municipal.
+            </div>
+        </div>
+        
+        <!-- Pie -->
+        <div class="mt-12 border-t border-slate-200 pt-4 text-center text-[10px] text-slate-400 absolute bottom-12 left-0 right-0 w-full px-12">
+            Documento Informativo Generado por CBT Digital • Válido para el año {{ anio_fiscal }}
+        </div>
+    </div>
+    <div class="h-12"></div>
+</div>
+<style>
+@media print {
+    body { background: white; }
+    nav, .d-print-none { display: none !important; }
+    .shadow-2xl { box-shadow: none !important; border: none !important; }
+    .text-slate-900 { color: black !important; }
+    .text-emerald-700 { color: black !important; }
+}
+</style>
+{% endblock %}

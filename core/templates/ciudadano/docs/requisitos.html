@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Guía de Requisitos - CBT{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    
+    <!-- Botones Flotantes -->
+    <div class="flex justify-between items-center mb-6 d-print-none">
+        
+        <!-- BOTÓN VOLVER INTELIGENTE -->
+        <a href="{% if user.is_authenticated %}{% url 'home_ciudadano' %}{% else %}/{% endif %}" 
+           class="text-sm font-bold text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors">
+            <i class="bi bi-arrow-left"></i> 
+            {% if user.is_authenticated %}Volver al Portal{% else %}Volver al Inicio{% endif %}
+        </a>
+
+        <button onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-bold hover:bg-slate-700 transition-colors shadow-sm flex items-center gap-2">
+            <i class="bi bi-printer"></i> Imprimir Guía
+        </button>
+    </div>
+
+    <!-- ... (RESTO DEL CONTENIDO DE LA HOJA A4 SE MANTIENE IGUAL AL ANTERIOR) ... -->
+    <!-- Asegúrate de mantener el bloque de la hoja A4 y los estilos de impresión que te di en la respuesta anterior -->
+    <!-- Solo cambiamos el encabezado de navegación -->
+    
+    <div class="bg-white shadow-2xl p-12 min-h-[29.7cm] relative overflow-hidden border border-slate-200/50 print-sheet">
+        <!-- Marca de Agua -->
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.02] pointer-events-none select-none">
+            <img src="{% static 'img/logo_cbt.png' %}" alt="Watermark" class="w-96 grayscale">
+        </div>
+
+        <!-- Encabezado Oficial -->
+        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-6 mb-8 relative z-10">
+            <div class="flex items-center gap-4">
+                <img src="{% static 'img/logo_cbt.png' %}" alt="Logo" class="w-16 h-auto">
+                <div>
+                    <h2 class="text-xl font-black uppercase tracking-tight leading-none mb-1 text-slate-900">Cuerpo de Bomberos</h2>
+                    <p class="text-xs font-bold uppercase tracking-widest text-slate-500">Tulcán - Carchi</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <h2 class="text-lg font-bold text-slate-800 uppercase">Guía de Requisitos</h2>
+                <p class="text-sm font-medium text-slate-600">Normativa de Prevención {{ anio_fiscal }}</p>
+            </div>
+        </div>
+
+        <!-- Contenido Dinámico -->
+        <div class="prose max-w-none text-sm text-slate-700 relative z-10">
+            
+            {% regroup requisitos by get_seccion_display as secciones_list %}
+
+            {% for seccion in secciones_list %}
+            <div class="mb-8 break-inside-avoid">
+                <h3 class="text-base font-black text-white bg-slate-800 px-3 py-1.5 rounded uppercase tracking-wide mb-4 inline-block">
+                    {{ seccion.grouper }}
+                </h3>
+                <div class="space-y-4 pl-2">
+                    {% for req in seccion.list %}
+                    <div class="flex gap-4">
+                        <div class="font-bold text-slate-400 text-sm pt-0.5">{{ req.orden }}.</div>
+                        <div class="flex-grow border-b border-slate-100 pb-4">
+                            <h4 class="font-bold text-slate-900 text-sm mb-1 flex items-center gap-2">
+                                {{ req.titulo }}
+                                {% if req.es_obligatorio %}
+                                <span class="text-[9px] text-red-600 border border-red-200 bg-red-50 px-1.5 rounded uppercase font-bold">Obligatorio</span>
+                                {% endif %}
+                            </h4>
+                            <p class="text-sm text-slate-600 leading-relaxed text-justify">{{ req.contenido }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-12 border-2 border-dashed border-slate-200 rounded-xl">
+                <p class="text-slate-400 italic">No hay requisitos registrados en el sistema actualmente.</p>
+            </div>
+            {% endfor %}
+
+            <!-- Nota Final -->
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 mt-12 rounded-r-lg page-break-inside-avoid">
+                <p class="font-bold text-amber-800 mb-1 text-xs uppercase tracking-wide">Nota Importante:</p>
+                <p class="text-amber-700 text-xs leading-relaxed">
+                    El cumplimiento de estos requisitos es indispensable para la obtención del Permiso de Funcionamiento. 
+                    El Inspector verificará cada punto durante la visita técnica.
+                </p>
+            </div>
+        </div>
+
+        <!-- Pie de Página -->
+        <div class="mt-12 border-t border-slate-200 pt-4 text-center text-[10px] text-slate-400 absolute bottom-12 left-0 right-0 w-full px-12">
+            Documento generado automáticamente por el Sistema CBT Digital • Válido para el año fiscal {{ anio_fiscal }}
+        </div>
+    </div>
+    
+    <div class="h-12"></div>
+</div>
+
+<style>
+@media print {
+    body { background: white; }
+    nav, footer, .d-print-none { display: none !important; }
+    .print-sheet { 
+        box-shadow: none !important; 
+        margin: 0 !important; 
+        width: 100% !important; 
+        max-width: 100% !important; 
+        padding: 2cm !important; 
+        border: none !important; 
+        min-height: auto !important;
+    }
+    .bg-slate-100 { background-color: #f3f4f6 !important; }
+    .border-slate-900 { border-color: #000 !important; }
+    .text-slate-900 { color: #000 !important; }
+    .break-inside-avoid { page-break-inside: avoid; }
+}
+</style>
+{% endblock %}

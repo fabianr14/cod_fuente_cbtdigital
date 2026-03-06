@@ -1,0 +1,609 @@
+{% extends 'base.html' %} {% load l10n %} {% block title %}Ubicación Exacta -
+CBT{% endblock %} {% block content %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<!-- CONTENEDOR PRINCIPAL (Full Screen) -->
+<div
+  class="fixed inset-0 z-50 bg-slate-100 flex flex-col lg:flex-row w-full h-full overflow-hidden"
+>
+  <!-- 1. MAPA INTERACTIVO (FONDO) -->
+  <div
+    class="absolute inset-0 lg:relative lg:flex-1 bg-slate-200 z-0 group order-1 lg:order-2"
+  >
+    <div id="map" class="w-full h-full z-0 outline-none"></div>
+
+    <!-- Botón Volver (Superior Izquierda) -->
+    <a
+      href="{% url 'home_ciudadano' %}"
+      class="absolute top-4 left-4 z-[400] w-12 h-12 bg-white rounded-full shadow-lg flex items-center justify-center text-slate-600 hover:text-brand-red transition-colors lg:hidden active:scale-95 border border-slate-100"
+    >
+      <i class="bi bi-arrow-left text-xl"></i>
+    </a>
+
+    <!-- ACCIÓN PRINCIPAL MÓVIL (Superior Derecha - FAB) -->
+    <!-- Restaurado a la posición superior derecha -->
+    <form method="POST" class="absolute top-4 right-4 z-[400] lg:hidden">
+      {% csrf_token %}
+      <input type="hidden" name="latitud" id="lat-m" />
+      <input type="hidden" name="longitud" id="lng-m" />
+
+      <button
+        type="submit"
+        id="btn-confirmar-m"
+        class="w-12 h-12 rounded-full bg-slate-800 text-slate-500 font-bold shadow-xl transition-all cursor-not-allowed flex items-center justify-center active:scale-95 border-2 border-white"
+        disabled
+        title="Confirmar Ubicación"
+      >
+        <i class="bi bi-check-lg text-2xl"></i>
+      </button>
+    </form>
+
+    <!-- Botón Reset (Debajo del Confirmar) -->
+    <!-- Ajustado top-20 para no chocar con el botón de confirmar -->
+    <button
+      onclick="resetMapa()"
+      class="absolute top-20 right-4 lg:bottom-8 lg:right-4 lg:top-auto z-[400] w-10 h-10 bg-white rounded-full shadow-md flex items-center justify-center text-slate-500 hover:text-brand-red transition-transform active:scale-95"
+      title="Centrar en Tulcán"
+    >
+      <i class="bi bi-geo-alt-fill text-lg"></i>
+    </button>
+
+    <!-- Cruz Central -->
+    <div
+      class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-[300] opacity-50 drop-shadow-md"
+    >
+      <i class="bi bi-plus-lg text-4xl text-slate-800"></i>
+    </div>
+
+    <!-- Loader GPS -->
+    <div
+      id="gps-loader"
+      class="absolute inset-0 bg-white/80 backdrop-blur-sm z-[500] hidden flex-col items-center justify-center"
+    >
+      <div
+        class="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-3"
+      ></div>
+      <span
+        class="text-xs font-bold text-blue-600 uppercase tracking-wider animate-pulse"
+        >Buscando señal...</span
+      >
+    </div>
+  </div>
+
+  <!-- 2. PANEL DE CONTROL (BOTTOM SHEET) -->
+  <!-- Modificado: bottom-0 porque ya no hay footer fijo abajo que estorbe -->
+  <div
+    id="mobile-sheet"
+    class="absolute bottom-0 left-0 right-0 w-full lg:static lg:w-96 lg:h-full bg-white shadow-[0_-5px_30px_rgba(0,0,0,0.15)] lg:shadow-2xl z-30 flex flex-col border-t lg:border-t-0 lg:border-r border-slate-200 transition-transform duration-300 ease-out rounded-t-[2rem] lg:rounded-none max-h-[60vh] lg:max-h-full order-2 lg:order-1"
+  >
+    <!-- Manija de Arrastre -->
+    <div
+      class="w-full flex justify-center pt-4 pb-2 lg:hidden cursor-pointer touch-none bg-white rounded-t-[2rem]"
+      onclick="toggleSheet()"
+    >
+      <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
+    </div>
+
+    <!-- Cabecera Panel -->
+    <div
+      class="px-6 pb-4 pt-2 lg:p-6 border-b border-slate-100 bg-white sticky top-0 z-10 shrink-0 cursor-pointer lg:cursor-auto"
+      onclick="toggleSheet()"
+    >
+      <div class="flex justify-between items-center">
+        <div>
+          <h2
+            class="text-lg font-black text-slate-800 leading-none flex items-center gap-2"
+          >
+            <i class="bi bi-search text-blue-500 lg:hidden"></i> Buscar Zona
+          </h2>
+          <p class="text-xs text-slate-500 mt-1 truncate max-w-[250px]">
+            {{ local.nombre_comercial }}
+          </p>
+        </div>
+        <!-- Botón Expandir/Contraer -->
+        <button
+          class="lg:hidden text-slate-400 p-2 transition-transform duration-300"
+          id="sheet-icon"
+        >
+          <i class="bi bi-chevron-up"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cuerpo Scrollable -->
+    <div
+      class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6 bg-white rounded-b-[2rem] lg:rounded-none pb-10"
+    >
+      <!-- PASOS VISUALES (RECUPERADOS) -->
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+        <h6
+          class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3"
+        >
+          Instrucciones
+        </h6>
+        <div class="space-y-3">
+          <div class="flex gap-3 items-start">
+            <span
+              class="w-5 h-5 rounded-full bg-white text-slate-700 flex items-center justify-center text-[10px] font-bold shadow-sm border border-slate-200 shrink-0"
+              >1</span
+            >
+            <p class="text-xs text-slate-600">
+              Use el mapa o los botones para encontrar su zona.
+            </p>
+          </div>
+          <div class="flex gap-3 items-start">
+            <span
+              class="w-5 h-5 rounded-full bg-white text-slate-700 flex items-center justify-center text-[10px] font-bold shadow-sm border border-slate-200 shrink-0"
+              >2</span
+            >
+            <p class="text-xs text-slate-600">
+              Toque la pantalla en el punto exacto de su local.
+            </p>
+          </div>
+          <div class="flex gap-3 items-start">
+            <span
+              class="w-5 h-5 rounded-full bg-white text-slate-700 flex items-center justify-center text-[10px] font-bold shadow-sm border border-slate-200 shrink-0"
+              >3</span
+            >
+            <p class="text-xs text-slate-600">
+              Presione el botón "Confimar Ubicación<i
+                class="bi bi-check-lg bg-slate-200 rounded px-1"
+              ></i
+              >" para guardar la información.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- HERRAMIENTAS -->
+      <div class="space-y-3">
+        <!-- Botón GPS -->
+        <button
+          type="button"
+          onclick="usarGPS()"
+          class="w-full py-3.5 px-4 bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-xl text-sm font-bold transition-all flex items-center gap-3 border border-slate-200 hover:border-blue-200 group"
+        >
+          <div
+            class="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-sm text-blue-500"
+          >
+            <i class="bi bi-crosshair"></i>
+          </div>
+          <span>Usar mi GPS</span>
+        </button>
+
+        <!-- Acordeón de Zonas -->
+        <div class="space-y-2">
+          <!-- Norte -->
+          <details
+            class="group bg-white border border-slate-200 rounded-xl overflow-hidden"
+          >
+            <summary
+              class="flex items-center justify-between p-3 cursor-pointer list-none hover:bg-slate-50 transition-colors font-bold text-slate-700 text-xs uppercase tracking-wide"
+            >
+              <span class="flex items-center gap-2"
+                ><i class="bi bi-compass text-red-500"></i> Zona Norte</span
+              >
+              <i
+                class="bi bi-chevron-down text-slate-400 transition-transform group-open:rotate-180"
+              ></i>
+            </summary>
+            <div class="p-2 bg-slate-50 grid grid-cols-1 gap-1">
+              <button
+                type="button"
+                onclick="saltarA(0.831228, -77.709981)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-amber-600 rounded-lg transition-colors"
+              >
+                Hospital Luis G. Dávila
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.811654, -77.707703)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-red-600 rounded-lg transition-colors"
+              >
+                Aeropuerto
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.817697, -77.711018)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-red-600 rounded-lg transition-colors"
+              >
+                Mercado Eloy Alfaro "Cepia"
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.823239, -77.707304)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-red-600 rounded-lg transition-colors"
+              >
+                Cuerpo de Bomberos
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.826703, -77.702551)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Colisero 19 de Noviembre
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.836894, -77.702906)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Los Pastos
+              </button>
+            </div>
+          </details>
+
+          <!-- Centro -->
+          <details
+            class="group bg-white border border-slate-200 rounded-xl overflow-hidden"
+          >
+            <summary
+              class="flex items-center justify-between p-3 cursor-pointer list-none hover:bg-slate-50 transition-colors font-bold text-slate-700 text-xs uppercase tracking-wide"
+            >
+              <span class="flex items-center gap-2"
+                ><i class="bi bi-building text-blue-500"></i> Zona Centro</span
+              >
+              <i
+                class="bi bi-chevron-down text-slate-400 transition-transform group-open:rotate-180"
+              ></i>
+            </summary>
+            <div class="p-2 bg-slate-50 grid grid-cols-1 gap-1">
+              <button
+                type="button"
+                onclick="saltarA(0.815993, -77.714160)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-red-600 rounded-lg transition-colors"
+              >
+                Parque Isidro Ayora
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.811775, -77.717085)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Parque Central
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.813868, -77.716089)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Mercado Central
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.813963, -77.714099)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Comercial Popular
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.809985, -77.720298)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Mercado San Miguel
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.819991, -77.714201)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Cementerio
+              </button>
+            </div>
+          </details>
+
+          <!-- Sur -->
+          <details
+            class="group bg-white border border-slate-200 rounded-xl overflow-hidden"
+          >
+            <summary
+              class="flex items-center justify-between p-3 cursor-pointer list-none hover:bg-slate-50 transition-colors font-bold text-slate-700 text-xs uppercase tracking-wide"
+            >
+              <span class="flex items-center gap-2"
+                ><i class="bi bi-arrow-down-circle text-amber-500"></i> Zona
+                Sur</span
+              >
+              <i
+                class="bi bi-chevron-down text-slate-400 transition-transform group-open:rotate-180"
+              ></i>
+            </summary>
+            <div class="p-2 bg-slate-50 grid grid-cols-1 gap-1">
+              <button
+                type="button"
+                onclick="saltarA(0.804911, -77.733915)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-red-600 rounded-lg transition-colors"
+              >
+                UPEC
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.797473, -77.734734)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-blue-600 rounded-lg transition-colors"
+              >
+                Redondel del Minguero
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.804182, -77.727510)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-red-600 rounded-lg transition-colors"
+              >
+                Terminal Terrestre
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.811463, -77.722233)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-amber-600 rounded-lg transition-colors"
+              >
+                Estadio Olímpico
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.793974, -77.739936)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-amber-600 rounded-lg transition-colors"
+              >
+                BIMOT Nº31 Andes
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.776084, -77.741251)"
+                class="text-left px-3 py-2 text-xs text-slate-600 hover:bg-white hover:text-amber-600 rounded-lg transition-colors"
+              >
+                Obelisco
+              </button>
+            </div>
+          </details>
+
+          <!-- Rural -->
+          <details
+            class="group bg-white border border-slate-200 rounded-xl overflow-hidden"
+          >
+            <summary
+              class="flex items-center justify-between p-3 cursor-pointer list-none hover:bg-slate-50 transition-colors font-bold text-slate-700 text-xs uppercase tracking-wide"
+            >
+              <span class="flex items-center gap-2"
+                ><i class="bi bi-tree-fill text-emerald-500"></i> Rurales</span
+              >
+              <i
+                class="bi bi-chevron-down text-slate-400 transition-transform group-open:rotate-180"
+              ></i>
+            </summary>
+            <div class="p-2 bg-slate-50 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onclick="saltarA(0.660147, -77.718478)"
+                class="text-center px-2 py-2 text-[10px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-emerald-400 transition-colors"
+              >
+                Julio Andrade
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.670813, -77.590613)"
+                class="text-center px-2 py-2 text-[10px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-emerald-400 transition-colors"
+              >
+                El Carmelo
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.801136, -77.855308)"
+                class="text-center px-2 py-2 text-[10px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-emerald-400 transition-colors"
+              >
+                Tufiño
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.804571, -77.675426)"
+                class="text-center px-2 py-2 text-[10px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-emerald-400 transition-colors"
+              >
+                Urbina
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.912761, -78.107138)"
+                class="text-center px-2 py-2 text-[10px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-emerald-400 transition-colors"
+              >
+                Maldonado
+              </button>
+              <button
+                type="button"
+                onclick="saltarA(0.937012, -78.186374)"
+                class="text-center px-2 py-2 text-[10px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-emerald-400 transition-colors"
+              >
+                Chical
+              </button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Footer Fijo DESKTOP (Visible solo en LG) -->
+      <div class="hidden lg:block pt-6 border-t border-slate-100 pb-4 mt-auto">
+        <form method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="latitud" id="lat-d" />
+          <input type="hidden" name="longitud" id="lng-d" />
+
+          <button
+            type="submit"
+            id="btn-confirmar-d"
+            class="w-full py-4 bg-slate-100 text-slate-300 font-bold rounded-2xl transition-all cursor-not-allowed flex items-center justify-center gap-2 shadow-inner text-sm"
+            disabled
+          >
+            <i class="bi bi-lock-fill"></i>
+            <span>Toque el mapa para activar</span>
+          </button>
+        </form>
+        <div class="text-center mt-3">
+          <a
+            href="{% url 'home_ciudadano' %}"
+            class="text-[10px] font-bold text-slate-400 hover:text-slate-600 uppercase tracking-wide"
+            >Cancelar</a
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .btn-zona {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #475569;
+    background: white;
+    border-radius: 8px;
+    transition: all 0.2s;
+    border: 1px solid #f1f5f9;
+    width: 100%;
+  }
+  .btn-zona:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+  }
+
+  /* Sheet Móvil: Altura inicial baja para ver mapa */
+  .sheet-collapsed {
+    transform: translateY(calc(100% - 85px));
+  }
+  .sheet-expanded {
+    transform: translateY(0);
+  }
+
+  @media (min-width: 1024px) {
+    .sheet-collapsed,
+    .sheet-expanded {
+      transform: none !important;
+    }
+  }
+</style>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const CENTRO_LAT = 0.8119;
+  const CENTRO_LNG = -77.7173;
+  const ZOOM_INICIAL = 15;
+
+  let isSheetOpen = false;
+  const sheet = document.getElementById('mobile-sheet');
+  const sheetIcon = document.getElementById('sheet-icon');
+
+  // Inicializar colapsado en móvil
+  if (window.innerWidth < 1024) {
+      sheet.classList.add('sheet-collapsed');
+  }
+
+  function toggleSheet(forceOpen = null) {
+      if (window.innerWidth >= 1024) return;
+
+      if (forceOpen === true || (forceOpen === null && !isSheetOpen)) {
+          sheet.classList.remove('sheet-collapsed');
+          sheet.classList.add('sheet-expanded');
+          sheetIcon.classList.add('rotate-180');
+          isSheetOpen = true;
+      } else if (forceOpen === false || (forceOpen === null && isSheetOpen)) {
+          sheet.classList.remove('sheet-expanded');
+          sheet.classList.add('sheet-collapsed');
+          sheetIcon.classList.remove('rotate-180');
+          isSheetOpen = false;
+      }
+  }
+
+  var startLat = CENTRO_LAT;
+  var startLng = CENTRO_LNG;
+  var startZoom = ZOOM_INICIAL;
+  var hasLocation = false;
+
+  {% if local.ubicacion %}
+      startLat = {{ local.ubicacion.y|unlocalize }};
+      startLng = {{ local.ubicacion.x|unlocalize }};
+      startZoom = 18;
+      hasLocation = true;
+  {% endif %}
+
+  var map = L.map('map', {
+      zoomControl: false, scrollWheelZoom: true, doubleClickZoom: false, tap: false
+  }).setView([startLat, startLng], startZoom);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '' }).addTo(map);
+  L.control.zoom({ position: 'topright' }).addTo(map);
+
+  var marker;
+  var btnD = document.getElementById('btn-confirmar-d');
+  var btnM = document.getElementById('btn-confirmar-m');
+
+  var redIcon = L.icon({
+      iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+      iconSize: [30, 46], iconAnchor: [15, 46], popupAnchor: [1, -34], shadowSize: [41, 41]
+  });
+
+  function updateButtons(lat, lng) {
+      document.getElementById('lat-d').value = lat;
+      document.getElementById('lng-d').value = lng;
+      document.getElementById('lat-m').value = lat;
+      document.getElementById('lng-m').value = lng;
+
+      // Activar Desktop
+      btnD.disabled = false;
+      btnD.className = "w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-emerald-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2 active:scale-95 text-sm";
+      btnD.innerHTML = '<span>Confirmar Ubicación</span> <i class="bi bi-check-circle-fill text-lg"></i>';
+
+      // Activar Móvil (Estilo Redondo Flotante)
+      btnM.disabled = false;
+      btnM.classList.remove('bg-slate-800', 'text-slate-500', 'cursor-not-allowed', 'border-white');
+      btnM.classList.add('bg-emerald-500', 'text-white', 'scale-110', 'border-emerald-300', 'animate-pulse');
+
+      // En móvil, minimizar panel para dar protagonismo al botón y al mapa
+      if (window.innerWidth < 1024) toggleSheet(false);
+  }
+
+  function ponerPin(lat, lng) {
+      if (marker) map.removeLayer(marker);
+      marker = L.marker([lat, lng], {draggable: true, icon: redIcon}).addTo(map);
+      updateButtons(lat.toFixed(8), lng.toFixed(8));
+
+      marker.on('dragend', function(e) {
+          var p = marker.getLatLng();
+          updateButtons(p.lat.toFixed(8), p.lng.toFixed(8));
+      });
+      map.panTo([lat, lng]);
+  }
+
+  if (hasLocation) ponerPin(startLat, startLng);
+
+  map.on('click', function(e) { ponerPin(e.latlng.lat, e.latlng.lng); });
+
+  function resetMapa() { map.flyTo([CENTRO_LAT, CENTRO_LNG], ZOOM_INICIAL, { duration: 1.5 }); }
+
+  function saltarA(lat, lng) {
+      map.flyTo([lat, lng], 17, { duration: 1.5 });
+      if (window.innerWidth < 1024) toggleSheet(false);
+  }
+
+  function usarGPS() {
+      if (!navigator.geolocation) { alert("GPS no disponible."); return; }
+      const loader = document.getElementById('gps-loader');
+      loader.classList.remove('hidden'); loader.classList.add('flex');
+      navigator.geolocation.getCurrentPosition(
+          (p) => {
+              loader.classList.add('hidden'); loader.classList.remove('flex');
+              const lat = p.coords.latitude; const lng = p.coords.longitude;
+              map.flyTo([lat, lng], 18);
+              setTimeout(() => ponerPin(lat, lng), 1500);
+          },
+          () => {
+              loader.classList.add('hidden'); loader.classList.remove('flex');
+              alert("Error de GPS.");
+          },
+          { enableHighAccuracy: true }
+      );
+  }
+
+  setTimeout(() => { map.invalidateSize(); }, 200);
+</script>
+{% endblock %}

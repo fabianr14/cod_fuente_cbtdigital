@@ -9,10 +9,16 @@ from datetime import date, timedelta
 from ..models import (
     Establecimiento, Turno, AgendaDiaria, PerfilUsuario, Notificacion
 )
-from ..forms import RegistroEmailForm, MiPerfilForm
+from ..forms import OnboardingForm, MiPerfilForm
+import logging
+import traceback
+
+logger = logging.getLogger('auditoria')
 
 @login_required
 def home_ciudadano(request):
+    from .dashboard import limpiar_turnos_vencidos
+    limpiar_turnos_vencidos()
     if request.user.is_staff:
         return redirect('dashboard_staff')
 
@@ -37,13 +43,21 @@ def home_ciudadano(request):
     selected_id = request.GET.get('local_id')
     selected_local = mis_locales.filter(id=selected_id).first() if selected_id else mis_locales.first()
     
-    turnos_activos = Turno.objects.filter(
+    # Solo los que están en proceso
+    turnos_qs = Turno.objects.filter(
         establecimiento__in=mis_locales,
-        agenda__fecha__gte=today
-    ).exclude(estado='RECHAZADO').order_by('agenda__fecha')
+        estado__in=['PENDIENTE', 'CONFIRMADO', 'EJECUTADA']
+    ).order_by('agenda__fecha')
+    
+    # Añadir flag de cancelación a cada turno
+    for t in turnos_qs:
+        t.puede_cancelar = today <= (t.agenda.fecha - timedelta(days=2))
+    
+    turnos_activos = turnos_qs
     
     historial = []
     if selected_local:
+        # Todo lo que NO esté en activos es historial para este local
         historial = Turno.objects.filter(
             establecimiento=selected_local
         ).exclude(id__in=turnos_activos).order_by('-agenda__fecha')
@@ -52,20 +66,21 @@ def home_ciudadano(request):
         'locales': mis_locales,
         'selected_local': selected_local,
         'turnos_activos': turnos_activos,
-        'historial': historial
+        'historial': historial,
+        'today': today
     })
 
 @login_required
 def registrar_email(request):
     if request.user.email: return redirect('home_ciudadano')
     if request.method == 'POST':
-        form = RegistroEmailForm(request.POST, instance=request.user)
+        form = OnboardingForm(request.POST, instance=request.user)
         if form.is_valid():
             form.save()
-            messages.success(request, "¡Correo registrado!")
+            messages.success(request, "¡Datos de contacto guardados correctamente!")
             return redirect('home_ciudadano')
     else:
-        form = RegistroEmailForm(instance=request.user)
+        form = OnboardingForm(instance=request.user)
     return render(request, 'ciudadano/registrar_email.html', {'form': form})
 
 @login_required
@@ -91,7 +106,7 @@ def verificar_ubicacion(request, local_id):
                 messages.error(request, "Error en coordenadas.")
         else:
             messages.error(request, "Por favor, fije su ubicación en el mapa.")
-
+    
     return render(request, 'ciudadano/verificar_ubicacion.html', {'local': local})
 
 @login_required
@@ -105,88 +120,138 @@ def detalle_local_ciudadano(request, local_id):
 
 @login_required
 def agendar_turno(request):
-    local_id = request.GET.get('local_id')
-    # Protección: Solo el dueño puede agendar
-    local = get_object_or_404(Establecimiento, id=local_id, propietario=request.user)
-
-    # Validación: ¿Ya tiene turno activo?
-    turno_activo = Turno.objects.filter(
-        establecimiento=local,
-        estado__in=['PENDIENTE', 'CONFIRMADO'],
-        agenda__fecha__gte=date.today()
-    ).first()
-    
-    if turno_activo:
-        messages.warning(request, f"Este local ya tiene una solicitud activa para el {turno_activo.agenda.fecha}.")
-        return redirect('home_ciudadano')
-
-    agendas = AgendaDiaria.objects.filter(
-        parroquia_destino=local.parroquia,
-        fecha__gte=date.today(),
-        cupos_habilitados=True
-    ).order_by('fecha')
-
-    if request.method == 'POST':
-        agenda_id = request.POST.get('agenda_id')
-        bloque = request.POST.get('bloque')
-        telefono = request.POST.get('telefono')
-        referencia = request.POST.get('referencia')
+    try:
+        local_id = request.GET.get('local_id') or request.POST.get('local_id')
         
-        # Transacción para evitar sobreventa de cupos
-        with transaction.atomic():
-            agenda = AgendaDiaria.objects.select_for_update().get(id=agenda_id)
-            
-            ocupados = Turno.objects.filter(agenda=agenda, bloque=bloque).count()
-            cap = agenda.capacidad_manana if bloque == 'MANANA' else agenda.capacidad_tarde
-            
-            if ocupados >= cap:
-                messages.error(request, "❌ Cupo lleno. Intente otra fecha.")
-                return redirect(f"/portal/agendar/?local_id={local.id}")
-            
-            Turno.objects.create(
-                agenda=agenda,
-                establecimiento=local,
-                bloque=bloque,
-                telefono_contacto=telefono,
-                referencia_ubicacion=referencia,
-                estado='PENDIENTE'
-            )
-            
-            # Notificar Staff
-            for insp in User.objects.filter(is_staff=True):
-                Notificacion.objects.create(
-                    usuario=insp,
-                    titulo="Nueva Solicitud 📥",
-                    mensaje=f"{local.nombre_comercial} solicitó turno.",
-                    tipo="INFO",
-                    link="/panel-operativo/"
-                )
-
-            messages.success(request, "Solicitud enviada.")
+        if not local_id:
+            messages.error(request, "Local no especificado.")
             return redirect('home_ciudadano')
 
-    # Calcular disponibilidad para la vista
-    opciones = []
-    for ag in agendas:
-        ocup_manana = Turno.objects.filter(agenda=ag, bloque='MANANA').exclude(estado='CANCELADO').count()
-        ocup_tarde = Turno.objects.filter(agenda=ag, bloque='TARDE').exclude(estado='CANCELADO').count()
+        # Protección: Solo el dueño puede agendar
+        local = get_object_or_404(Establecimiento, id=local_id, propietario=request.user)
+
+        # 3. Determinamos si ya tiene un turno activo para mostrar en la UI
+        turno_activo = Turno.objects.filter(
+            establecimiento=local,
+            estado__in=['PENDIENTE', 'CONFIRMADO'],
+            agenda__fecha__gte=date.today()
+        ).first()
         
-        pct_manana = int((ocup_manana / ag.capacidad_manana) * 100) if ag.capacidad_manana > 0 else 100
-        pct_tarde = int((ocup_tarde / ag.capacidad_tarde) * 100) if ag.capacidad_tarde > 0 else 100
+        # 4. Obtención de agendas disponibles para su parroquia
+        agendas = AgendaDiaria.objects.filter(
+            parroquia_destino=local.parroquia,
+            fecha__gte=date.today(),
+            cupos_habilitados=True
+        ).order_by('fecha')
         
-        bloques = []
-        if ocup_manana < ag.capacidad_manana:
-            bloques.append({'codigo': 'MANANA', 'label': 'MAÑANA', 'hora': '09:00 - 12:30', 'ocupados': ocup_manana, 'total': ag.capacidad_manana, 'pct': pct_manana})
-        if ocup_tarde < ag.capacidad_tarde:
-            bloques.append({'codigo': 'TARDE', 'label': 'TARDE', 'hora': '14:45 - 16:30', 'ocupados': ocup_tarde, 'total': ag.capacidad_tarde, 'pct': pct_tarde})
+        # Revisar si el local tiene un turno vencido con prioridad
+        turno_prioritario = Turno.objects.filter(
+            establecimiento=local,
+            estado='NO_REALIZADA',
+            reprogramacion_prioritaria=True
+        ).first()
+
+        if request.method == 'POST':
+            agenda_id = request.POST.get('agenda_id')
+            bloque = request.POST.get('bloque')
+            telefono = request.POST.get('telefono')
+            referencia = request.POST.get('referencia')
+
+            # Validaciones básicas
+            if not agenda_id or not bloque:
+                messages.error(request, "Datos incompletos para agendar.")
+                return redirect(f"/portal/agendar/?local_id={local.id}")
+
+            # Transacción para evitar sobreventa de cupos
+            with transaction.atomic():
+                try:
+                    agenda = AgendaDiaria.objects.select_for_update().get(id=agenda_id)
+                except AgendaDiaria.DoesNotExist:
+                    messages.error(request, "Agenda no encontrada.")
+                    return redirect(f"/portal/agendar/?local_id={local.id}")
+
+                ocupados = Turno.objects.filter(agenda=agenda, bloque=bloque).exclude(estado='CANCELADO').count()
+                cap = agenda.capacidad_manana if bloque == 'MANANA' else agenda.capacidad_tarde
+
+                if ocupados >= cap and not turno_prioritario:
+                    messages.error(request, "❌ Cupo lleno. Intente otra fecha.")
+                    return redirect(f"/portal/agendar/?local_id={local.id}")
+                
+                Turno.objects.create(
+                    agenda=agenda,
+                    establecimiento=local,
+                    bloque=bloque,
+                    telefono_contacto=telefono,
+                    referencia_ubicacion=referencia,
+                    estado='PENDIENTE'
+                )
+                
+                if turno_prioritario:
+                    turno_prioritario.reprogramacion_prioritaria = False
+                    turno_prioritario.save()
+                
+                # Notificar Staff
+                for insp in User.objects.filter(is_staff=True):
+                    Notificacion.objects.create(
+                        usuario=insp,
+                        titulo="Nueva Solicitud 📥",
+                        mensaje=f"{local.nombre_comercial} solicitó turno.",
+                        tipo="INFO"
+                    )
+
+                messages.success(request, "Solicitud enviada.")
+                return redirect('home_ciudadano')
+
+        # Calcular disponibilidad para la vista
+        opciones = []
+        for ag in agendas:
+            ocup_manana = Turno.objects.filter(agenda=ag, bloque='MANANA').exclude(estado='CANCELADO').count()
+            ocup_tarde = Turno.objects.filter(agenda=ag, bloque='TARDE').exclude(estado='CANCELADO').count()
             
-        if bloques:
+            # Evitar división por cero y manejar nulos
+            cap_m = ag.capacidad_manana or 0
+            cap_t = ag.capacidad_tarde or 0
+            
+            pct_manana = int((ocup_manana / cap_m) * 100) if cap_m > 0 else 100
+            pct_tarde = int((ocup_tarde / cap_t) * 100) if cap_t > 0 else 100
+            
+            bloques = []
+            
+            # Mañana
+            bloques.append({
+                'codigo': 'MANANA', 
+                'label': 'MAÑANA', 
+                'hora': '09:00 - 12:30', 
+                'ocupados': ocup_manana, 
+                'total': cap_m, 
+                'pct': pct_manana,
+                'disponible': True if turno_prioritario else (ocup_manana < cap_m if cap_m > 0 else False),
+                'prioridad': bool(turno_prioritario)
+            })
+            
+            # Tarde
+            bloques.append({
+                'codigo': 'TARDE', 
+                'label': 'TARDE', 
+                'hora': '14:45 - 16:30', 
+                'ocupados': ocup_tarde, 
+                'total': cap_t, 
+                'pct': pct_tarde,
+                'disponible': True if turno_prioritario else (ocup_tarde < cap_t if cap_t > 0 else False),
+                'prioridad': bool(turno_prioritario)
+            })
+                
             opciones.append({'info': ag, 'bloques': bloques})
 
-    return render(request, 'ciudadano/agendar.html', {
-        'opciones': opciones,
-        'local': local
-    })
+        return render(request, 'ciudadano/agendar.html', {
+            'opciones': opciones,
+            'local': local,
+            'turno_activo': turno_activo
+        })
+    except Exception:
+        logger.error(f"FATAL ERROR in agendar_turno: {traceback.format_exc()}")
+        messages.error(request, "Error interno del sistema.")
+        return redirect('home_ciudadano')
 
 @login_required
 def cancelar_turno(request, turno_id):
@@ -194,16 +259,17 @@ def cancelar_turno(request, turno_id):
     
     if not request.user.is_staff and turno.establecimiento.propietario != request.user:
         messages.error(request, "No tiene permiso.")
-        return redirect('home_ciudadano')
+        return redirect(request.META.get('HTTP_REFERER', 'home_ciudadano'))
 
-    # Regla: Solo hasta un día antes
-    if turno.agenda.fecha <= date.today():
-        messages.error(request, "No se puede cancelar el mismo día de la inspección.")
-        if request.user.is_staff: return redirect('dashboard_staff')
-        return redirect('home_ciudadano')
+    # Regla: Solo hasta 2 días antes (ej: viernes -> miércoles)
+    limite = turno.agenda.fecha - timedelta(days=2)
+    if date.today() > limite:
+        messages.error(request, f"La cancelación solo es permitida hasta 2 días antes de la cita (Límite: {limite.strftime('%d/%m/%Y')}).")
+        return redirect(request.META.get('HTTP_REFERER', 'home_ciudadano'))
 
     turno.estado = 'CANCELADO'
     turno.save()
+    logger.info(f"AUDITORÍA | ACCIÓN: CANCELAR TURNO | USUARIO: {request.user.username} | TURNO: {turno.id} | LOCAL: {turno.establecimiento.nombre_comercial}")
     
     if request.user.is_staff:
         Notificacion.objects.create(
@@ -215,8 +281,7 @@ def cancelar_turno(request, turno_id):
     
     messages.success(request, "El turno ha sido cancelado.")
     
-    if request.user.is_staff: return redirect('dashboard_staff')
-    return redirect('home_ciudadano')
+    return redirect(request.META.get('HTTP_REFERER', 'home_ciudadano'))
 
 @login_required
 def mi_perfil(request):
@@ -254,6 +319,7 @@ def mi_perfil(request):
         extra['tipo_usuario'] = 'CIUDADANO'
 
     return render(request, 'perfil.html', {'form': form, **extra})
+
 @login_required
 def ver_tasas_impuestos(request):
     """

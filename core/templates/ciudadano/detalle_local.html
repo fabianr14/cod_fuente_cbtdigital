@@ -7,27 +7,27 @@
 
 <div class="max-w-5xl mx-auto">
     
-    <!-- ENCABEZADO RESPONSIVE -->
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b border-slate-200 pb-4 gap-4">
-        <div class="flex items-center gap-4 w-full md:w-auto">
-            <a href="{% url 'home_ciudadano' %}" class="w-10 h-10 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-brand-red hover:border-brand-red hover:bg-red-50 flex items-center justify-center transition-all shadow-sm shrink-0">
-                <i class="bi bi-arrow-left text-lg"></i>
+    <!-- ENCABEZADO ESTILO APPLE -->
+    <div class="bg-white/80 backdrop-blur-xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-[2.5rem] p-8 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div class="flex items-center gap-6 w-full md:w-auto">
+            <a href="{% url 'home_ciudadano' %}" class="w-16 h-16 rounded-full bg-white/60 border border-slate-200/50 text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center justify-center transition-all shadow-sm hover:shadow-md shrink-0">
+                <i class="bi bi-arrow-left text-3xl"></i>
             </a>
             <div class="min-w-0 flex-1">
-                <h6 class="text-blue-600 font-bold text-xs tracking-widest uppercase mb-0.5">Mis Propiedades</h6>
-                <h2 class="text-xl md:text-2xl font-bold text-slate-800 truncate">{{ local.nombre_comercial }}</h2>
+                <h6 class="text-blue-500 font-bold text-sm tracking-widest uppercase mb-1">Mis Propiedades</h6>
+                <h2 class="text-3xl md:text-4xl font-black text-slate-800 tracking-tight truncate">{{ local.nombre_comercial }}</h2>
             </div>
         </div>
     </div>
 
     <!-- AVISO ELEGANTE -->
-    <div class="mb-8 bg-blue-50/50 border border-blue-100 rounded-2xl p-4 flex items-start gap-4 shadow-sm">
-        <div class="p-2 bg-white text-blue-600 rounded-xl shadow-sm border border-blue-50 shrink-0">
-            <i class="bi bi-shield-lock-fill text-lg"></i>
+    <div class="mb-8 bg-blue-50/80 backdrop-blur-md border border-blue-200/50 rounded-[2rem] p-5 flex items-start gap-5 shadow-sm">
+        <div class="w-12 h-12 bg-white text-blue-600 rounded-2xl shadow-sm border border-blue-100 flex items-center justify-center shrink-0">
+            <i class="bi bi-shield-lock-fill text-xl"></i>
         </div>
         <div>
-            <h6 class="text-sm font-bold text-blue-900">Registro Oficial Protegido</h6>
-            <p class="text-xs text-blue-700 mt-1 leading-relaxed">
+            <h6 class="text-base font-black text-blue-900 tracking-tight">Registro Oficial Protegido</h6>
+            <p class="text-sm text-blue-700/80 mt-1 leading-relaxed font-medium">
                 Estos datos son la referencia legal. Si detecta algún error, por favor acuda a las oficinas del Cuerpo de Bomberos para solicitar una actualización.
             </p>
         </div>
@@ -39,119 +39,118 @@
         <div class="lg:col-span-5 space-y-6">
             
             <!-- Tarjeta Principal -->
-            <div class="bg-white border border-slate-200 rounded-3xl shadow-apple overflow-hidden">
+            <div class="bg-white/80 backdrop-blur-xl border border-white/50 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.08)] overflow-hidden">
                 
                 <!-- Mapa (Cabecera Visual) -->
-                <div class="relative h-56 w-full bg-slate-100 border-b border-slate-100">
+                <div class="relative h-64 w-full bg-slate-100/50 border-b border-slate-200/50">
                     <div id="map-readonly" class="w-full h-full z-0"></div>
                     <!-- Etiqueta flotante -->
-                    <div class="absolute bottom-3 left-3 z-[400] bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-lg shadow-sm border border-slate-200 text-[10px] font-bold text-slate-600 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> Ubicación Registrada
+                    <div class="absolute bottom-4 left-4 z-[400] bg-white/90 backdrop-blur-md px-4 py-2 rounded-xl shadow-sm border border-slate-200/50 text-xs font-bold text-slate-600 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span> Ubicación Registrada
                     </div>
                 </div>
                 
-                <div class="p-6">
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-5 border-b border-slate-100 pb-2">
+                <div class="p-8">
+                    <h3 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-200/50 pb-3">
                         Datos del Contribuyente
                     </h3>
                     
-                    <ul class="space-y-4 text-sm">
+                    <ul class="space-y-5 text-base">
                         <li class="flex justify-between items-center">
-                            <span class="text-slate-500 text-xs font-medium">RUC</span>
-                            <span class="font-mono font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100 text-xs">{{ local.propietario.perfil.ruc }}</span>
+                            <span class="text-slate-500 font-bold uppercase tracking-widest text-xs">RUC</span>
+                            <span class="font-mono font-black text-slate-700 bg-slate-100/80 px-3 py-1.5 rounded-xl border border-slate-200/50">{{ local.propietario.perfil.ruc }}</span>
                         </li>
-                        <li class="flex flex-col sm:flex-row justify-between sm:items-start gap-1">
-                            <span class="text-slate-500 text-xs font-medium shrink-0">Razón Social</span>
-                            <span class="font-bold text-slate-800 text-right text-xs sm:text-sm leading-tight">{{ local.razon_social }}</span>
+                        <li class="flex flex-col sm:flex-row justify-between sm:items-start gap-2">
+                            <span class="text-slate-500 font-bold uppercase tracking-widest text-xs shrink-0">Razón Social</span>
+                            <span class="font-black text-slate-800 text-right text-lg leading-tight">{{ local.razon_social }}</span>
                         </li>
                         <li class="flex justify-between items-center">
-                            <span class="text-slate-500 text-xs font-medium">Giro</span>
-                            <span class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg text-[10px] font-bold border border-blue-100">{{ local.tipo.nombre }}</span>
+                            <span class="text-slate-500 font-bold uppercase tracking-widest text-xs">Giro</span>
+                            <span class="px-3 py-1.5 bg-blue-50/80 text-blue-700 rounded-xl text-xs font-black border border-blue-200/50 uppercase tracking-wide">{{ local.tipo.nombre }}</span>
                         </li>
-                        <li class="pt-3 border-t border-slate-50">
-                            <span class="block text-slate-400 mb-2 text-[10px] uppercase font-bold tracking-wider">Dirección Exacta</span>
-                            <div class="flex items-start gap-3 text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                                <i class="bi bi-geo-alt-fill text-brand-red mt-0.5 shrink-0"></i>
-                                <span class="text-xs font-medium leading-relaxed">{{ local.direccion }}</span>
+                        <li class="pt-4 border-t border-slate-100">
+                            <span class="block text-slate-400 mb-3 text-xs uppercase font-bold tracking-widest">Dirección Exacta</span>
+                            <div class="flex items-start gap-4 text-slate-700 bg-slate-50/80 backdrop-blur-sm p-4 rounded-2xl border border-slate-200/50 shadow-inner">
+                                <i class="bi bi-geo-alt-fill text-red-500 mt-1 shrink-0 text-lg"></i>
+                                <span class="font-medium leading-relaxed">{{ local.direccion }}</span>
                             </div>
                         </li>
                     </ul>
 
-                    <div class="mt-6 pt-4 border-t border-slate-100">
-                        <a href="{% url 'agendar_turno' %}?local_id={{ local.id }}" class="flex items-center justify-center gap-2 w-full py-3.5 bg-slate-900 hover:bg-brand-red text-white font-bold rounded-2xl shadow-lg shadow-slate-900/20 transition-all transform active:scale-95 text-sm">
-                            <i class="bi bi-calendar-plus"></i> Solicitar Inspección
+                    <div class="mt-8 pt-6 border-t border-slate-200/50">
+                        <a href="{% url 'agendar_turno' %}?local_id={{ local.id }}" class="flex items-center justify-center gap-3 w-full py-5 bg-gradient-to-r from-red-500 to-red-600 hover:scale-[1.02] active:scale-95 text-white font-black rounded-2xl shadow-[0_8px_20px_rgba(239,68,68,0.3)] transition-all text-lg border border-red-400/50">
+                            <i class="bi bi-calendar-plus text-xl"></i> SOLICITAR INSPECCIÓN
                         </a>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- COLUMNA DERECHA: HISTORIAL (TABLA RESPONSIVE) -->
+        <!-- COLUMNA DERECHA: HISTORIAL -->
         <div class="lg:col-span-7">
-            <div class="bg-white border border-slate-200 rounded-3xl shadow-apple overflow-hidden flex flex-col h-full min-h-[500px]">
-                <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap justify-between items-center gap-2">
-                    <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wide flex items-center gap-2">
-                        <div class="w-6 h-6 rounded bg-white text-blue-500 flex items-center justify-center shadow-sm border border-slate-100"><i class="bi bi-clock-history"></i></div>
+            <div class="bg-white/80 backdrop-blur-xl border border-white/50 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.08)] overflow-hidden flex flex-col h-full min-h-[500px]">
+                <div class="px-8 py-6 border-b border-slate-200/50 bg-white/50 flex flex-wrap justify-between items-center gap-4">
+                    <h3 class="font-black text-slate-800 text-lg uppercase tracking-widest flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-500 flex items-center justify-center shadow-inner border border-blue-100/50"><i class="bi bi-clock-history text-xl"></i></div>
                         Historial
                     </h3>
-                    <span class="bg-white border border-slate-200 text-slate-500 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">{{ historial|length }} Registros</span>
+                    <span class="bg-slate-100/80 border border-slate-200/50 text-slate-500 text-xs font-black px-4 py-2 rounded-full shadow-sm">{{ historial|length }} Registros</span>
                 </div>
                 
-                <div class="p-4 md:p-0 overflow-visible">
-                    <!-- TABLA FLEXIBLE: Block en móvil, Table en Desktop -->
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-white text-slate-400 border-b border-slate-100 text-[10px] uppercase font-bold tracking-wider hidden md:table-header-group">
+                <div class="p-6 md:p-0 overflow-visible">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="bg-slate-50/50 text-slate-400 border-b border-slate-200/50 text-[10px] uppercase font-black tracking-widest hidden md:table-header-group">
                             <tr>
-                                <th class="px-6 py-3 pl-6">Fecha</th>
-                                <th class="px-4 py-3 text-center">Estado</th>
-                                <th class="px-6 py-3 text-right pr-6">Detalle</th>
+                                <th class="px-8 py-4">Fecha</th>
+                                <th class="px-6 py-4 text-center">Estado</th>
+                                <th class="px-8 py-4 text-right">Detalle</th>
                             </tr>
                         </thead>
-                        <tbody class="block md:table-row-group space-y-4 md:space-y-0">
+                        <tbody class="block md:table-row-group space-y-4 md:space-y-0 text-base">
                             {% for turno in historial %}
-                            <tr class="bg-white md:bg-transparent border border-slate-200 md:border-0 rounded-2xl md:rounded-none p-4 md:p-0 hover:bg-slate-50 transition-colors group block md:table-row shadow-sm md:shadow-none md:border-b md:border-slate-50">
+                            <tr class="bg-white/60 md:bg-transparent border border-slate-200/60 md:border-0 rounded-2xl md:rounded-none p-5 md:p-0 hover:bg-slate-50/80 transition-colors group block md:table-row shadow-sm md:shadow-none md:border-b md:border-slate-100">
                                 
                                 <!-- FECHA -->
-                                <td class="px-0 md:px-6 py-1 md:py-4 align-top block md:table-cell border-b md:border-0 border-slate-50 pb-2 md:pb-0 mb-2 md:mb-0">
+                                <td class="px-0 md:px-8 py-2 md:py-5 align-top block md:table-cell border-b md:border-0 border-slate-100 pb-3 md:pb-0 mb-3 md:mb-0">
                                     <div class="flex justify-between md:block items-center">
                                         <div>
-                                            <div class="font-bold text-slate-800 text-base md:text-sm">{{ turno.agenda.fecha|date:"d/m/Y" }}</div>
-                                            <div class="text-[10px] text-slate-400 mt-0.5 font-medium bg-slate-100 inline-block px-1.5 rounded">{{ turno.get_bloque_display }}</div>
+                                            <div class="font-black text-slate-800 text-lg md:text-base">{{ turno.agenda.fecha|date:"d/m/Y" }}</div>
+                                            <div class="text-[10px] text-slate-500 mt-1 font-bold bg-slate-100 inline-block px-2 py-1 rounded-lg uppercase tracking-widest">{{ turno.get_bloque_display }}</div>
                                         </div>
                                     </div>
                                 </td>
 
                                 <!-- ESTADO -->
-                                <td class="px-0 md:px-4 py-1 md:py-4 text-left md:text-center align-top block md:table-cell mb-2 md:mb-0">
-                                    <span class="text-[10px] font-bold text-slate-400 uppercase md:hidden mr-2">Estado:</span>
+                                <td class="px-0 md:px-6 py-2 md:py-5 text-left md:text-center align-top block md:table-cell mb-3 md:mb-0">
+                                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest md:hidden mr-3">Estado:</span>
                                     {% if turno.estado == 'CONFIRMADO' %}
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">APROBADO</span>
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200/50">Aprobado</span>
                                     {% elif turno.estado == 'PENDIENTE' %}
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-100">REVISIÓN</span>
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-50 text-amber-700 border border-amber-200/50">Revisión</span>
                                     {% elif turno.estado == 'RECHAZADO' %}
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-red-50 text-red-700 border border-red-100">RECHAZADO</span>
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-700 border border-red-200/50">Rechazado</span>
                                     {% elif turno.estado == 'TERMINADO' %}
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-100">FINALIZADO</span>
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-blue-50 text-blue-700 border border-blue-200/50">Finalizado</span>
                                     {% elif turno.estado == 'CANCELADO' %}
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">CANCELADO</span>
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-slate-100 text-slate-500 border border-slate-200">Cancelado</span>
                                     {% elif turno.estado == 'AUSENTE' or turno.estado == 'NO_REALIZADA' or turno.estado == 'CADUCADO' %}
-                                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">NO REALIZADA</span>
+                                         <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-slate-100 text-slate-500 border border-slate-200">Ausente</span>
                                     {% endif %}
                                 </td>
 
                                 <!-- DETALLE -->
-                                <td class="px-0 md:px-6 py-1 md:py-4 text-left md:text-right align-top block md:table-cell">
+                                <td class="px-0 md:px-8 py-2 md:py-5 text-left md:text-right align-top block md:table-cell">
                                     {% if turno.numero_formulario %}
-                                        <div class="flex md:justify-end items-center gap-2">
-                                            <span class="text-[10px] font-bold text-slate-400 uppercase md:hidden">Formulario:</span>
-                                            <div class="text-[10px] font-mono font-bold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg inline-block">
+                                        <div class="flex md:justify-end items-center gap-3">
+                                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest md:hidden">Formulario:</span>
+                                            <div class="text-xs font-mono font-black text-slate-600 bg-slate-100/80 border border-slate-200/50 px-3 py-1.5 rounded-xl inline-block shadow-inner">
                                                 {{ turno.numero_formulario }}
                                             </div>
                                         </div>
                                     {% else %}
-                                        <div class="flex md:justify-end items-start gap-2">
-                                            <span class="text-[10px] font-bold text-slate-400 uppercase md:hidden shrink-0">Nota:</span>
-                                            <div class="text-[10px] text-slate-400 italic md:ml-auto text-left md:text-right" title="{{ turno.motivo_cancelacion|default:turno.observaciones }}">
+                                        <div class="flex md:justify-end items-start gap-3">
+                                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest md:hidden shrink-0">Nota:</span>
+                                            <div class="text-sm text-slate-500 italic md:ml-auto text-left md:text-right font-medium" title="{{ turno.motivo_cancelacion|default:turno.observaciones }}">
                                                 {{ turno.motivo_cancelacion|default:turno.observaciones|default:"-" }}
                                             </div>
                                         </div>
@@ -160,11 +159,11 @@
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="3" class="px-6 py-20 text-center text-slate-400 block md:table-cell">
-                                    <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-300 border border-slate-100">
-                                        <i class="bi bi-archive text-2xl"></i>
+                                <td colspan="3" class="px-8 py-24 text-center text-slate-400 block md:table-cell">
+                                    <div class="w-20 h-20 bg-slate-100/50 rounded-full flex items-center justify-center mx-auto mb-4 border border-dashed border-slate-300">
+                                        <i class="bi bi-archive text-3xl text-slate-300"></i>
                                     </div>
-                                    <p class="text-xs font-medium">No hay historial registrado.</p>
+                                    <p class="text-sm font-bold tracking-widest uppercase">No hay historial</p>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -195,7 +194,9 @@
                 attributionControl: false
             }).setView([lat, lng], 16);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap contributors © CARTO'
+            }).addTo(map);
 
             // Pin Rojo Institucional
             var redIcon = L.icon({

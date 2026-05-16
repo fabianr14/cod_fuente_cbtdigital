@@ -152,3 +152,41 @@ if not DEBUG:
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_REDIRECT_URL = '/portal/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
+
+# ==============================================================================
+#                            AUDITORÍA Y LOGGING (7 AÑOS)
+# ==============================================================================
+
+LOGS_DIR = os.path.join(BASE_DIR, 'logs')
+if not os.path.exists(LOGS_DIR):
+    os.makedirs(LOGS_DIR, exist_ok=True)
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'auditoria_format': {
+            'format': '[{asctime}] {levelname} | {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'auditoria_file': {
+            'level': 'INFO',
+            'class': 'logging.handlers.TimedRotatingFileHandler',
+            'filename': os.path.join(LOGS_DIR, 'auditoria.log'),
+            'when': 'midnight',
+            'interval': 1,
+            'backupCount': 2555,  # 7 años (365 * 7) de retención según norma
+            'formatter': 'auditoria_format',
+            'encoding': 'utf8',
+        },
+    },
+    'loggers': {
+        'auditoria': {
+            'handlers': ['auditoria_file'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

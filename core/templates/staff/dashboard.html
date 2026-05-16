@@ -293,15 +293,23 @@
                                 <div class="font-bold text-slate-800 text-sm mb-2 leading-tight truncate">{{ turno.establecimiento.nombre_comercial }}</div>
                                 
                                 <!-- Formulario Cierre Final -->
-                                <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex gap-2">
+                                <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex flex-col gap-2" id="form-cierre-{{turno.id}}">
                                     {% csrf_token %}
-                                    <div class="relative flex-1">
-                                        <i class="bi bi-hash absolute left-2 top-1/2 -translate-y-1/2 text-blue-300 text-[10px]"></i>
-                                        <input type="text" name="numero_formulario" class="w-full bg-white border border-blue-200 rounded-lg pl-6 pr-2 py-1.5 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm placeholder-slate-300" placeholder="N° Form" required autocomplete="off">
+                                    <input type="hidden" name="resultado" id="resultado-{{turno.id}}" value="aprobado">
+                                    <input type="hidden" name="motivo_reprobacion" id="motivo-{{turno.id}}" value="">
+                                    
+                                    <div class="flex gap-2">
+                                        <div class="relative flex-1">
+                                            <i class="bi bi-hash absolute left-2 top-1/2 -translate-y-1/2 text-blue-300 text-[10px]"></i>
+                                            <input type="text" name="numero_formulario" class="w-full bg-white border border-blue-200 rounded-lg pl-6 pr-2 py-1.5 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm placeholder-slate-300" placeholder="N° Form (Si aprueba)" autocomplete="off">
+                                        </div>
+                                        <button type="button" onclick="document.getElementById('resultado-{{turno.id}}').value='aprobado'; document.getElementById('form-cierre-{{turno.id}}').submit();" class="w-8 h-8 bg-blue-600 text-white hover:bg-blue-700 rounded-lg flex items-center justify-center transition-all shadow-sm active:scale-95" title="Aprobar">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                        <button type="button" onclick="let m = prompt('Motivo de la NO aprobación:'); if(m){ document.getElementById('resultado-{{turno.id}}').value='reprobado'; document.getElementById('motivo-{{turno.id}}').value=m; document.getElementById('form-cierre-{{turno.id}}').submit(); }" class="w-8 h-8 bg-red-100 text-red-600 hover:bg-red-600 hover:text-white rounded-lg flex items-center justify-center transition-all shadow-sm active:scale-95" title="No Cumple">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
                                     </div>
-                                    <button type="submit" class="w-8 h-8 bg-blue-600 text-white hover:bg-blue-700 rounded-lg flex items-center justify-center transition-all shadow-sm active:scale-95">
-                                        <i class="bi bi-save"></i>
-                                    </button>
                                 </form>
                             </div>
                         </div>

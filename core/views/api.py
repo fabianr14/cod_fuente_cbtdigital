@@ -57,9 +57,12 @@ def api_mis_notificaciones(request):
 @login_required
 def api_marcar_leida(request, notificacion_id):
     try:
-        n = Notificacion.objects.get(id=notificacion_id, usuario=request.user)
-        n.leido = True
-        n.save()
+        if notificacion_id == 0:
+            Notificacion.objects.filter(usuario=request.user, leido=False).update(leido=True)
+        else:
+            n = Notificacion.objects.get(id=notificacion_id, usuario=request.user)
+            n.leido = True
+            n.save()
         return JsonResponse({'status': 'ok'})
     except Notificacion.DoesNotExist:
         return JsonResponse({'status': 'error'}, status=404)

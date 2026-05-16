@@ -1215,74 +1215,74 @@ def detalle_local_ciudadano(request, local_id):
     historial = Turno.objects.filter(establecimiento=local).order_by('-agenda__fecha')
     return render(request, 'ciudadano/detalle_local.html', {'local': local, 'historial': historial})
 
-@login_required
-def agendar_turno(request):
-    local = get_object_or_404(Establecimiento, id=request.GET.get('local_id'), propietario=request.user)
+# @login_required
+# def agendar_turno(request):
+#     local = get_object_or_404(Establecimiento, id=request.GET.get('local_id'), propietario=request.user)
     
-    # Validación Ciudadano
-    turno_activo = Turno.objects.filter(
-        establecimiento=local,
-        estado__in=['PENDIENTE', 'CONFIRMADO'],
-        agenda__fecha__gte=date.today()
-    ).first()
+#     # Validación Ciudadano
+#     turno_activo = Turno.objects.filter(
+#         establecimiento=local,
+#         estado__in=['PENDIENTE', 'CONFIRMADO'],
+#         agenda__fecha__gte=date.today()
+#     ).first()
     
-    if turno_activo:
-        messages.warning(request, f"Este local ya tiene una solicitud activa.")
-        return render(request, 'ciudadano/agendar.html', {'local': local, 'turno_activo': turno_activo, 'opciones': None})
+#     if turno_activo:
+#         messages.warning(request, f"Este local ya tiene una solicitud activa.")
+#         return render(request, 'ciudadano/agendar.html', {'local': local, 'turno_activo': turno_activo, 'opciones': None})
 
-    agendas = AgendaDiaria.objects.filter(
-        parroquia_destino=local.parroquia,
-        fecha__gte=date.today(),
-        cupos_habilitados=True
-    ).order_by('fecha')
+#     agendas = AgendaDiaria.objects.filter(
+#         parroquia_destino=local.parroquia,
+#         fecha__gte=date.today(),
+#         cupos_habilitados=True
+#     ).order_by('fecha')
 
-    if request.method == 'POST':
-        with transaction.atomic():
-            agenda = AgendaDiaria.objects.select_for_update().get(id=request.POST.get('agenda_id'))
-            bloque = request.POST.get('bloque')
+#     if request.method == 'POST':
+#         with transaction.atomic():
+#             agenda = AgendaDiaria.objects.select_for_update().get(id=request.POST.get('agenda_id'))
+#             bloque = request.POST.get('bloque')
             
-            ocupados = Turno.objects.filter(agenda=agenda, bloque=bloque).exclude(estado='CANCELADO').count()
-            cap = agenda.capacidad_manana if bloque == 'MANANA' else agenda.capacidad_tarde
+#             ocupados = Turno.objects.filter(agenda=agenda, bloque=bloque).exclude(estado='CANCELADO').count()
+#             cap = agenda.capacidad_manana if bloque == 'MANANA' else agenda.capacidad_tarde
             
-            if ocupados >= cap:
-                messages.error(request, "Cupo lleno.")
-                return redirect(f"/portal/agendar/?local_id={local.id}")
+#             if ocupados >= cap:
+#                 messages.error(request, "Cupo lleno.")
+#                 return redirect(f"/portal/agendar/?local_id={local.id}")
             
-            Turno.objects.create(
-                agenda=agenda, establecimiento=local, bloque=bloque,
-                telefono_contacto=request.POST.get('telefono'),
-                referencia_ubicacion=request.POST.get('referencia'),
-                estado='PENDIENTE'
-            )
+#             Turno.objects.create(
+#                 agenda=agenda, establecimiento=local, bloque=bloque,
+#                 telefono_contacto=request.POST.get('telefono'),
+#                 referencia_ubicacion=request.POST.get('referencia'),
+#                 estado='PENDIENTE'
+#             )
             
-            # Notificar Staff
-            for insp in User.objects.filter(is_staff=True):
-                Notificacion.objects.create(
-                    usuario=insp,
-                    titulo="Nueva Solicitud 📥",
-                    mensaje=f"{local.nombre_comercial} ha solicitado turno.",
-                    tipo="INFO",
-                    link="/panel-operativo/"
-                )
+#             # Notificar Staff
+#             for insp in User.objects.filter(is_staff=True):
+#                 Notificacion.objects.create(
+#                     usuario=insp,
+#                     titulo="Nueva Solicitud 📥",
+#                     mensaje=f"{local.nombre_comercial} ha solicitado turno.",
+#                     tipo="INFO",
+#                     link="/panel-operativo/"
+#                 )
 
-            messages.success(request, "Solicitud enviada.")
-            return redirect('home_ciudadano')
+#             messages.success(request, "Solicitud enviada.")
+#             return redirect('home_ciudadano')
 
-    opciones = []
-    for ag in agendas:
-        ocup_man = Turno.objects.filter(agenda=ag, bloque='MANANA').exclude(estado='CANCELADO').count()
-        ocup_tar = Turno.objects.filter(agenda=ag, bloque='TARDE').exclude(estado='CANCELADO').count()
+#     opciones = []
+#     for ag in agendas:
+#         ocup_man = Turno.objects.filter(agenda=ag, bloque='MANANA').exclude(estado='CANCELADO').count()
+#         ocup_tar = Turno.objects.filter(agenda=ag, bloque='TARDE').exclude(estado='CANCELADO').count()
         
-        bloques = []
-        if ag.capacidad_manana > 0:
-             pct = int((ocup_man/ag.capacidad_manana)*100)
-             bloques.append({'codigo': 'MANANA', 'label': 'MAÑANA', 'hora': '09:00 - 12:30', 'ocupados': ocup_man, 'total': ag.capacidad_manana, 'pct': pct, 'disponible': ocup_man < ag.capacidad_manana})
-        if ag.capacidad_tarde > 0:
-             pct = int((ocup_tar/ag.capacidad_tarde)*100)
-             bloques.append({'codigo': 'TARDE', 'label': 'TARDE', 'hora': '14:45 - 16:30', 'ocupados': ocup_tar, 'total': ag.capacidad_tarde, 'pct': pct, 'disponible': ocup_tar < ag.capacidad_tarde})
-        if bloques: opciones.append({'info': ag, 'bloques': bloques})
+#         bloques = []
+#         if ag.capacidad_manana > 0:
+#              pct = int((ocup_man/ag.capacidad_manana)*100)
+#              bloques.append({'codigo': 'MANANA', 'label': 'MAÑANA', 'hora': '09:00 - 12:30', 'ocupados': ocup_man, 'total': ag.capacidad_manana, 'pct': pct, 'disponible': ocup_man < ag.capacidad_manana})
+#         if ag.capacidad_tarde > 0:
+#              pct = int((ocup_tar/ag.capacidad_tarde)*100)
+#              bloques.append({'codigo': 'TARDE', 'label': 'TARDE', 'hora': '14:45 - 16:30', 'ocupados': ocup_tar, 'total': ag.capacidad_tarde, 'pct': pct, 'disponible': ocup_tar < ag.capacidad_tarde})
+#         if bloques: opciones.append({'info': ag, 'bloques': bloques})
 
-    return render(request, 'ciudadano/agendar.html', {'local': local, 'opciones': opciones})
+#     return render(request, 'ciudadano/agendar.html', {'local': local, 'opciones': opciones})
 
 @login_required
 def cancelar_turno(request, turno_id):

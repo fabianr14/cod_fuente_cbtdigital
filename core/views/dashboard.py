@@ -7,19 +7,48 @@ from datetime import date, datetime
 from django.db import transaction
 from django.http import HttpResponse
 
-# Excel
-import openpyxl
-from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
-from openpyxl.utils import get_column_letter
-
 from ..models import Turno, Establecimiento, Notificacion
 from ..utils import enviar_correo_html
+import logging
+
+logger = logging.getLogger('auditoria')
+
+def limpiar_turnos_vencidos():
+    """Convierte turnos pasados no realizados en prioridad."""
+    hoy = date.today()
+    vencidos = Turno.objects.filter(
+        agenda__fecha__lt=hoy,
+        estado__in=['PENDIENTE', 'CONFIRMADO']
+    )
+    
+    if vencidos.exists():
+        for turno in vencidos:
+            Notificacion.objects.create(
+                usuario=turno.establecimiento.propietario,
+                titulo="Inspección Reprogramable ⚠️",
+                mensaje=f"Estimado usuario, la inspección de {turno.establecimiento.nombre_comercial} no pudo completarse. Tiene prioridad para reagendar.",
+                tipo="WARNING"
+            )
+            if turno.inspector:
+                Notificacion.objects.create(
+                    usuario=turno.inspector,
+                    titulo="Turno Caducado ⏱️",
+                    mensaje=f"El turno de {turno.establecimiento.nombre_comercial} venció y fue auto-cancelado.",
+                    tipo="ERROR"
+                )
+        vencidos.update(
+            estado='NO_REALIZADA',
+            observaciones="Cierre Automático: Inspección no realizada el día programado.",
+            reprogramacion_prioritaria=True
+        )
+        logger.info(f"SISTEMA: Autocierre ejecutado. {vencidos.count()} turnos vencidos marcados como prioritarios.")
 
 def es_staff(user): return user.is_staff
 
 @login_required
 @user_passes_test(es_staff)
 def dashboard_staff(request):
+    limpiar_turnos_vencidos()
     stats = Turno.objects.aggregate(
         pendientes=Count('id', filter=Q(estado='PENDIENTE')),
         confirmados=Count('id', filter=Q(estado='CONFIRMADO')),
@@ -73,6 +102,7 @@ def gestionar_turno(request, turno_id, accion):
         if accion == 'confirmar':
             turno.estado = 'CONFIRMADO'
             turno.inspector = request.user 
+            logger.info(f"AUDITORÍA | ACCIÓN: CONFIRMAR | INSPECTOR: {request.user.username} | TURNO: {turno.id} | LOCAL: {turno.establecimiento.nombre_comercial}")
             
             Notificacion.objects.create(
                 usuario=propietario, titulo="¡Turno Aprobado! ✅",
@@ -87,6 +117,7 @@ def gestionar_turno(request, turno_id, accion):
         
         elif accion == 'rechazar':
             turno.estado = 'RECHAZADO'
+            logger.info(f"AUDITORÍA | ACCIÓN: RECHAZAR | INSPECTOR: {request.user.username} | TURNO: {turno.id} | LOCAL: {turno.establecimiento.nombre_comercial}")
             
             Notificacion.objects.create(
                 usuario=propietario, titulo="Solicitud Rechazada ⚠️",
@@ -102,149 +133,77 @@ def gestionar_turno(request, turno_id, accion):
         turno.save()
     
     if email: enviar_correo_html(email, subject, datos_email)
-    return redirect('dashboard_staff')
+    return redirect(request.META.get('HTTP_REFERER', 'dashboard_staff'))
 
 @login_required
 @user_passes_test(es_staff)
 def finalizar_turno(request, turno_id):
     if request.method == 'POST':
         turno = get_object_or_404(Turno, id=turno_id)
-        num = request.POST.get('numero_formulario')
-        if num:
-            turno.numero_formulario = num
-            turno.estado = 'TERMINADO'
-            turno.save()
-            messages.success(request, f"Inspección cerrada. Formulario N° {num}.")
-        else:
-            messages.error(request, "Ingrese el número.")
-    return redirect('dashboard_staff')
+        resultado = request.POST.get('resultado', 'aprobado')
+        
+        if resultado == 'aprobado':
+            num = request.POST.get('numero_formulario')
+            if num:
+                turno.numero_formulario = num
+                turno.estado = 'TERMINADO'
+                from django.utils import timezone
+                turno.fecha_finalizacion = timezone.now()
+                turno.save()
+                
+                Notificacion.objects.create(
+                    usuario=turno.establecimiento.propietario,
+                    titulo="Inspección Aprobada ✅",
+                    mensaje=f"Su local ha pasado la inspección. Formulario N° {num}.",
+                    tipo="SUCCESS"
+                )
+                messages.success(request, f"Inspección aprobada. Formulario N° {num}.")
+            else:
+                messages.error(request, "Ingrese el número de formulario para aprobar.")
+                
+        elif resultado == 'reprobado':
+            motivo = request.POST.get('motivo_reprobacion')
+            if motivo:
+                turno.estado = 'REPROBADO'
+                turno.observaciones = f"REPROBADO: {motivo}"
+                from django.utils import timezone
+                turno.fecha_finalizacion = timezone.now()
+                turno.save()
+                
+                Notificacion.objects.create(
+                    usuario=turno.establecimiento.propietario,
+                    titulo="Inspección No Aprobada ❌",
+                    mensaje=f"Su local no cumplió las normas. Motivo: {motivo[:50]}...",
+                    tipo="ERROR"
+                )
+                messages.warning(request, "Inspección marcada como REPROBADA.")
+            else:
+                messages.error(request, "Debe ingresar el motivo de la reprobación.")
+                
+    return redirect(request.META.get('HTTP_REFERER', 'dashboard_staff'))
 
 @login_required
 @user_passes_test(es_staff)
-def hoja_ruta(request):
-    origen = Point(-77.7071697, 0.8234943, srid=4326) 
-    bloque = request.GET.get('bloque', 'MANANA')
-    zona = request.GET.get('zona', 'SUR')
-    
-    try: fecha = datetime.strptime(request.GET.get('fecha', ''), '%Y-%m-%d').date()
-    except: fecha = date.today()
-
-    filtro = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN_CENTRO'
-
-    pendientes = list(Turno.objects.filter(
-        agenda__fecha=fecha, estado='CONFIRMADO',
-        establecimiento__parroquia=filtro, bloque=bloque
-    ).select_related('establecimiento'))
-
-    ruta_optimizada = []
-    punto_actual = origen
-    
-    while pendientes:
-        validos = [p for p in pendientes if p.establecimiento.ubicacion]
-        if not validos: break 
-
-        siguiente = min(validos, key=lambda t: t.establecimiento.ubicacion.distance(punto_actual))
-        ruta_optimizada.append(siguiente)
+def reportar_ausencia(request, turno_id):
+    if request.method == 'POST':
+        turno = get_object_or_404(Turno, id=turno_id)
         
-        if siguiente in pendientes: pendientes.remove(siguiente) 
-        punto_actual = siguiente.establecimiento.ubicacion
+        if turno.agenda.fecha != date.today():
+            messages.error(request, "Solo puede reportar ausencia el día de la inspección.")
+            return redirect(request.META.get('HTTP_REFERER', 'dashboard_staff'))
 
-    return render(request, 'staff/hoja_ruta.html', {
-        'ruta': ruta_optimizada, 'hoy': fecha, 'bloque_actual': bloque, 'zona_actual': zona
-    })
-
-@login_required
-@user_passes_test(es_staff)
-def generar_informe_mensual(request):
-    try:
-        mes = int(request.GET.get('mes', date.today().month))
-        anio = int(request.GET.get('anio', date.today().year))
-    except:
-        mes = date.today().month
-        anio = date.today().year
-
-    turnos = Turno.objects.filter(
-        estado='FINALIZADO',
-        agenda__fecha__year=anio,
-        agenda__fecha__month=mes
-    ).select_related('establecimiento__propietario', 'agenda', 'inspector').order_by('agenda__fecha')
-
-    nombres_meses = ["", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
-
-    return render(request, 'staff/informe_mensual.html', {
-        'turnos': turnos, 'mes': mes, 'anio': anio, 'nombre_mes': nombres_meses[mes], 'total': turnos.count()
-    })
-
-@login_required
-@user_passes_test(es_staff)
-def exportar_excel_mensual(request):
-    try:
-        mes = int(request.GET.get('mes', date.today().month))
-        anio = int(request.GET.get('anio', date.today().year))
-    except ValueError:
-        mes = date.today().month
-        anio = date.today().year
-
-    turnos = Turno.objects.filter(
-        estado='FINALIZADO',
-        agenda__fecha__year=anio,
-        agenda__fecha__month=mes
-    ).select_related('establecimiento__propietario', 'agenda', 'inspector').order_by('agenda__fecha')
-
-    # Crear Excel
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = f"Inspecciones {mes}-{anio}"
-
-    font_title = Font(name='Calibri', size=14, bold=True, color='000000')
-    font_header = Font(name='Calibri', size=11, bold=True, color='FFFFFF')
-    fill_header = PatternFill(start_color='B02A37', end_color='B02A37', fill_type='solid')
-    alignment_center = Alignment(horizontal='center', vertical='center')
-    thin_border = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))
-
-    ws.merge_cells('A1:H1')
-    ws['A1'] = f"REPORTE MENSUAL DE INSPECCIONES - {mes}/{anio}"
-    ws['A1'].font = font_title
-    ws['A1'].alignment = alignment_center
-
-    headers = ['N°', 'Fecha', 'N° Formulario', 'Nombre Comercial', 'Dirección', 'RUC', 'Inspector', 'Observaciones']
-    ws.append([])
-    ws.append(headers)
-
-    for col_num, header in enumerate(headers, 1):
-        cell = ws.cell(row=3, column=col_num)
-        cell.font = font_header
-        cell.fill = fill_header
-        cell.alignment = alignment_center
-        cell.border = thin_border
-
-    for idx, turno in enumerate(turnos, 1):
-        inspector_name = f"{turno.inspector.first_name} {turno.inspector.last_name}" if turno.inspector else "--"
-        ruc = getattr(turno.establecimiento.propietario.perfil, 'ruc', 'N/A')
+        # FIX: Antes era 'AUSENTE' lo cual no existía en ESTADOS_TURNO. 
+        # El estado correcto del modelo es 'NO_REALIZADA'
+        turno.estado = 'NO_REALIZADA'
+        turno.observaciones = "El inspector acudió al sitio pero no hubo atención (Ausente)."
+        turno.save()
         
-        row = [
-            idx,
-            turno.agenda.fecha,
-            turno.numero_formulario or "S/N",
-            turno.establecimiento.nombre_comercial,
-            turno.establecimiento.direccion,
-            ruc,
-            inspector_name,
-            turno.observaciones or ""
-        ]
-        ws.append(row)
-        
-        current_row = idx + 3
-        for col_num in range(1, len(headers) + 1):
-            cell = ws.cell(row=current_row, column=col_num)
-            cell.border = thin_border
-            if col_num in [1, 2, 3, 6]: cell.alignment = alignment_center
-
-    column_widths = [5, 12, 15, 35, 40, 15, 25, 30]
-    for i, width in enumerate(column_widths, 1):
-        ws.column_dimensions[get_column_letter(i)].width = width
-
-    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    response['Content-Disposition'] = f'attachment; filename=Reporte_CBT_{mes}_{anio}.xlsx'
-    wb.save(response)
-    return response
+        Notificacion.objects.create(
+            usuario=turno.establecimiento.propietario,
+            titulo="Visita Fallida 🏠",
+            mensaje="Nuestro inspector visitó su local hoy pero no fue atendido. Debe agendar de nuevo.",
+            tipo="WARNING"
+        )
+        messages.warning(request, "Turno marcado como NO REALIZADO (Cliente Ausente).")
+            
+    return redirect(request.META.get('HTTP_REFERER', 'dashboard_staff'))

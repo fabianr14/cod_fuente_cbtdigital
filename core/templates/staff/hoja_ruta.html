@@ -192,8 +192,8 @@
 
     var map = L.map('map').setView([latEstacion, lonEstacion], 14);
     
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { 
-        attribution: '© OSM',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { 
+        attribution: '© OpenStreetMap contributors © CARTO',
         maxZoom: 19
     }).addTo(map);
 

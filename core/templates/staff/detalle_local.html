@@ -289,7 +289,7 @@
         dragging: !L.Browser.mobile 
     }).setView([lat, lng], hasLocation ? 17 : 14);
     
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap contributors © CARTO' }).addTo(map);
 
     var marker;
     var redIcon = L.icon({

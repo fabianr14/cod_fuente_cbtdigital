@@ -99,17 +99,25 @@
                 <div class="mt-auto pt-4 border-t border-slate-100">
                     {% if turno.estado == 'EJECUTADA' %}
                         <!-- Formulario Finalizar -->
-                        <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex gap-2">
+                        <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex flex-col gap-2" id="form-cierre-full-{{turno.id}}">
                             {% csrf_token %}
-                            <div class="relative flex-1">
+                            <input type="hidden" name="resultado" id="resultado-full-{{turno.id}}" value="aprobado">
+                            <input type="hidden" name="motivo_reprobacion" id="motivo-full-{{turno.id}}" value="">
+                            
+                            <div class="relative w-full">
                                 <i class="bi bi-hash absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
                                 <input type="text" name="numero_formulario" 
                                        class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-2 text-xs text-slate-700 focus:ring-1 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-slate-400" 
-                                       placeholder="N° Formulario" required autocomplete="off">
+                                       placeholder="N° Formulario (Si aprueba)" autocomplete="off">
                             </div>
-                            <button type="submit" class="px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-xs shadow-md transition-all flex items-center gap-1">
-                                Guardar <i class="bi bi-check2"></i>
-                            </button>
+                            <div class="flex gap-2 mt-1">
+                                <button type="button" onclick="document.getElementById('resultado-full-{{turno.id}}').value='aprobado'; document.getElementById('form-cierre-full-{{turno.id}}').submit();" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
+                                    Aprobar <i class="bi bi-check2"></i>
+                                </button>
+                                <button type="button" onclick="let m = prompt('Motivo por el que no pasa inspección:'); if(m){ document.getElementById('resultado-full-{{turno.id}}').value='reprobado'; document.getElementById('motivo-full-{{turno.id}}').value=m; document.getElementById('form-cierre-full-{{turno.id}}').submit(); }" class="flex-1 py-1.5 bg-red-100 hover:bg-red-600 text-red-600 hover:text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
+                                    Reprobar <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
                         </form>
                     {% else %}
                         <!-- Botones de Campo -->

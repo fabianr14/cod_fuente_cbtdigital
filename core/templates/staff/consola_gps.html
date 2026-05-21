@@ -439,7 +439,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full text-left text-sm min-w-[950px]">
                 <thead class="bg-white text-slate-400 border-b border-slate-100 hidden md:table-header-group">
                     <tr>
                         <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Fecha / Hora</th>
@@ -760,6 +760,16 @@
     let activeMap = null;
     let activeMarker = null;
 
+    // Icono Rojo Personalizado de Bomberos CBT para evitar marcador roto
+    const redIcon = L.icon({
+        iconUrl: "{% static 'img/marker-icon-2x-red.png' %}",
+        shadowUrl: "{% static 'img/marker-shadow.png' %}",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
     function openLocationModal(lat, lon, inspectorName, eventType, localName) {
         const modal = document.getElementById('map-modal');
         const subtitle = document.getElementById('modal-subtitle');
@@ -791,7 +801,7 @@
                 activeMap.removeLayer(activeMarker);
             }
             
-            activeMarker = L.marker([lat, lon]).addTo(activeMap)
+            activeMarker = L.marker([lat, lon], { icon: redIcon }).addTo(activeMap)
                 .bindPopup(`<b>${inspectorName}</b><br>${eventType}<br><small>${localName}</small>`)
                 .openPopup();
         }, 150);

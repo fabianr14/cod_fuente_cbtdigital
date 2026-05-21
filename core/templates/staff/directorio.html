@@ -60,7 +60,9 @@
                     {% for local in locales %}
                     <tr class="hover:bg-slate-50/50 transition-colors group">
                         <td class="px-6 py-4">
-                            <div class="font-bold text-slate-800">{{ local.nombre_comercial }}</div>
+                            <div class="font-bold text-slate-800 hover:text-blue-600 transition-colors">
+                                <a href="{% url 'detalle_establecimiento' local.id %}">{{ local.nombre_comercial }}</a>
+                            </div>
                             <div class="text-xs text-slate-400">{{ local.tipo.nombre }}</div>
                         </td>
                         <td class="px-6 py-4">
@@ -90,7 +92,13 @@
                             {% endif %}
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <!-- Botón Detalles -->
+                                <a href="{% url 'detalle_establecimiento' local.id %}" 
+                                   class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors" title="Ver Detalles / Ficha Técnica">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
                                 <!-- Botón Traspaso -->
                                 <button onclick="abrirModalTraspaso('{{ local.id }}', '{{ local.nombre_comercial }}', '{{ local.propietario.username }}')" 
                                         class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Cambiar Propietario">
@@ -121,10 +129,12 @@
     <!-- Tarjetas (Móviles) -->
     <div class="md:hidden space-y-4" id="contenedorTarjetas">
         {% for local in locales %}
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 tarjeta-local-movil">
+         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 tarjeta-local-movil">
             <div class="flex justify-between items-start">
                 <div>
-                    <h3 class="font-bold text-slate-800 text-base">{{ local.nombre_comercial }}</h3>
+                    <h3 class="font-bold text-slate-800 text-base hover:text-blue-600 transition-colors">
+                        <a href="{% url 'detalle_establecimiento' local.id %}">{{ local.nombre_comercial }}</a>
+                    </h3>
                     <span class="text-xs text-slate-400 font-medium">{{ local.tipo.nombre }}</span>
                 </div>
                 <div>
@@ -155,13 +165,19 @@
 
             <div class="flex justify-between items-center pt-1">
                 <span class="text-[10px] font-bold text-slate-400 uppercase">Gestión</span>
-                <div class="flex gap-2">
+                <div class="flex gap-1.5">
+                    <!-- Botón Detalles -->
+                    <a href="{% url 'detalle_establecimiento' local.id %}" 
+                       class="flex items-center gap-1 px-2.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold rounded-xl text-xs active:scale-95 transition-all">
+                        <i class="bi bi-eye"></i> Ficha
+                    </a>
+
                     <button onclick="abrirModalTraspaso('{{ local.id }}', '{{ local.nombre_comercial }}', '{{ local.propietario.username }}')" 
-                            class="flex items-center gap-1 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold rounded-xl text-xs active:scale-95 transition-all">
+                            class="flex items-center gap-1 px-2.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold rounded-xl text-xs active:scale-95 transition-all">
                         <i class="bi bi-arrow-left-right"></i> Traspasar
                     </button>
                     <button onclick="abrirModalEliminar('{{ local.id }}', '{{ local.nombre_comercial }}')" 
-                            class="flex items-center gap-1 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl text-xs active:scale-95 transition-all">
+                            class="flex items-center gap-1 px-2.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl text-xs active:scale-95 transition-all">
                         <i class="bi bi-trash"></i> Eliminar
                     </button>
                 </div>

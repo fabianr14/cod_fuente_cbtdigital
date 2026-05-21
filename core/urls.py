@@ -74,6 +74,7 @@ urlpatterns = [
     path('panel-operativo/inspecciones/', views.gestion_inspecciones, name='gestion_inspecciones'),
     path('panel-operativo/inspecciones/cancelar/', views.cancelar_inspeccion_staff, name='cancelar_inspeccion_staff'),
     path('panel-operativo/cierre/', views.cierre_inspecciones, name='cierre_inspecciones'),
+    path('panel-operativo/cierre/revision-directa/', views.revision_ventanilla_directa, name='revision_ventanilla_directa'),
     path('panel-operativo/estadisticas/', views.estadisticas_globales, name='estadisticas_globales'),
 
     # Hoja de Ruta (Mapas y Tracking)

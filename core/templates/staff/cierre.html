@@ -11,8 +11,8 @@
                 <i class="bi bi-arrow-left text-lg"></i>
             </a>
             <div>
-                <h6 class="text-emerald-600 font-bold text-xs tracking-widest uppercase mb-0.5">Flujo de Trabajo</h6>
-                <h2 class="text-2xl font-bold text-slate-800">Cierre de Inspecciones</h2>
+                <h6 class="text-emerald-600 font-bold text-xs tracking-widest uppercase mb-0.5">Ventanilla & Estación</h6>
+                <h2 class="text-2xl font-bold text-slate-800">Cierre e Inspecciones en Ventanilla</h2>
             </div>
         </div>
     </div>
@@ -21,18 +21,12 @@
     <div class="bg-white border border-slate-200 rounded-2xl p-4 mb-8 shadow-sm flex flex-col lg:flex-row gap-4 justify-between items-center">
         
         <!-- Pestañas de Estado -->
-        <div class="flex p-1 bg-slate-100 rounded-xl w-full lg:w-auto">
-            <a href="?estado=todos{% if query %}&q={{ query }}{% endif %}" class="flex-1 px-4 py-2 rounded-lg text-xs font-bold text-center transition-all {% if estado_filter == 'todos' %}bg-white text-slate-800 shadow-sm{% else %}text-slate-500 hover:text-slate-700{% endif %}">
-                Todos
+        <div class="flex p-1 bg-slate-100 rounded-xl w-full lg:w-auto gap-1">
+            <a href="?estado=observaciones{% if query %}&q={{ query }}{% endif %}" class="flex-1 lg:flex-none px-6 py-2.5 rounded-lg text-xs font-bold text-center transition-all flex items-center justify-center gap-2 {% if estado_filter != 'revision' %}bg-white text-slate-800 shadow-sm{% else %}text-slate-500 hover:text-slate-700{% endif %}">
+                <i class="bi bi-tools {% if estado_filter != 'revision' %}text-amber-500{% else %}text-slate-400{% endif %}"></i> Subsanaciones Pendientes
             </a>
-            <a href="?estado=ruta{% if query %}&q={{ query }}{% endif %}" class="flex-1 px-4 py-2 rounded-lg text-xs font-bold text-center transition-all {% if estado_filter == 'ruta' %}bg-white text-emerald-600 shadow-sm{% else %}text-slate-500 hover:text-emerald-600{% endif %}">
-                En Ruta
-            </a>
-            <a href="?estado=informe{% if query %}&q={{ query }}{% endif %}" class="flex-1 px-4 py-2 rounded-lg text-xs font-bold text-center transition-all {% if estado_filter == 'informe' %}bg-white text-blue-600 shadow-sm{% else %}text-slate-500 hover:text-blue-600{% endif %}">
-                Falta Informe
-            </a>
-            <a href="?estado=observaciones{% if query %}&q={{ query }}{% endif %}" class="flex-1 px-4 py-2 rounded-lg text-xs font-bold text-center transition-all {% if estado_filter == 'observaciones' %}bg-white text-amber-600 shadow-sm{% else %}text-slate-500 hover:text-amber-600{% endif %}">
-                Con Observaciones ⚠️
+            <a href="?estado=revision{% if query %}&q={{ query }}{% endif %}" class="flex-1 lg:flex-none px-6 py-2.5 rounded-lg text-xs font-bold text-center transition-all flex items-center justify-center gap-2 {% if estado_filter == 'revision' %}bg-white text-emerald-600 shadow-sm{% else %}text-slate-500 hover:text-slate-700{% endif %}">
+                <i class="bi bi-shop-window {% if estado_filter == 'revision' %}text-emerald-500{% else %}text-slate-400{% endif %}"></i> Revisión Directa en Ventanilla
             </a>
         </div>
 
@@ -40,107 +34,179 @@
         <form method="GET" class="relative w-full lg:w-96">
             <input type="hidden" name="estado" value="{{ estado_filter }}">
             <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
-            <input type="text" name="q" value="{{ query }}" class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none transition-all placeholder-slate-400" placeholder="Buscar local, dirección o RUC...">
+            <input type="text" name="q" value="{{ query }}" class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none transition-all placeholder-slate-400" placeholder="{% if estado_filter == 'revision' %}Buscar local por RUC, nombre o dueño...{% else %}Buscar local con observaciones...{% endif %}">
         </form>
     </div>
 
-    <!-- GRID DE TARJETAS -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {% for turno in turnos %}
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-apple hover:shadow-lg transition-all group relative overflow-hidden flex flex-col h-full">
-            
-            <!-- Banda Superior de Estado -->
-            <div class="h-1.5 w-full {% if turno.estado == 'EJECUTADA' %}bg-blue-500{% elif turno.estado == 'REPROBADO' %}bg-amber-500{% else %}bg-emerald-500{% endif %}"></div>
+    <!-- GRID DE TARJETAS O BÚSQUEDA DE LOCALES -->
+    {% if estado_filter == 'revision' %}
+        <!-- Pestaña: Revisión Directa en Ventanilla -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for local in locales %}
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-apple hover:shadow-lg transition-all group relative overflow-hidden flex flex-col h-full">
+                <!-- Banda Superior de Estado (Plano, Gris de preparación) -->
+                <div class="h-1.5 w-full bg-slate-400"></div>
 
-            <!-- Cuerpo -->
-            <div class="p-5 flex-1 flex flex-col">
-                
-                <!-- Header Tarjeta: Fecha y Estado -->
-                <div class="flex justify-between items-start mb-4">
-                    <div class="flex items-center gap-2">
-                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 text-center min-w-[45px]">
-                            <span class="block text-lg font-bold text-slate-800 leading-none">{{ turno.agenda.fecha|date:"d" }}</span>
-                            <span class="block text-[0.6rem] text-slate-400 uppercase font-bold">{{ turno.agenda.fecha|date:"M" }}</span>
+                <!-- Cuerpo -->
+                <div class="p-5 flex-1 flex flex-col">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-center min-w-[50px]">
+                            <i class="bi bi-shop text-lg text-slate-500"></i>
                         </div>
-                        <span class="text-xs text-slate-500 font-medium">{{ turno.get_bloque_display }}</span>
-                    </div>
-                    
-                    {% if turno.estado == 'EJECUTADA' %}
-                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-md border border-blue-100 uppercase tracking-wide">
-                            Informe Pendiente
+                        <span class="px-2.5 py-1 bg-slate-50 text-slate-600 text-[10px] font-bold rounded-md border border-slate-100 uppercase tracking-wide">
+                            {{ local.get_parroquia_display }}
                         </span>
-                    {% elif turno.estado == 'REPROBADO' %}
+                    </div>
+
+                    <!-- Datos del Local -->
+                    <h3 class="text-lg font-bold text-slate-800 mb-1 truncate" title="{{ local.nombre_comercial }}">
+                        {{ local.nombre_comercial }}
+                    </h3>
+                    <p class="text-xs text-slate-400 font-bold mb-3">RUC: {{ local.propietario.perfil.ruc|default:"-" }}</p>
+                    
+                    <div class="space-y-2 mb-4">
+                        <p class="text-xs text-slate-500 flex items-start gap-2">
+                            <i class="bi bi-geo-alt mt-0.5 text-slate-400"></i>
+                            <span class="line-clamp-2">{{ local.direccion }}</span>
+                        </p>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-50">
+                            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                                <i class="bi bi-person text-slate-400"></i> {{ local.propietario.first_name }}
+                            </p>
+                            {% if local.propietario.perfil.telefono %}
+                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
+                                <i class="bi bi-telephone mr-1"></i> {{ local.propietario.perfil.telefono }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Botón de acción e Inline Form -->
+                    <div class="mt-auto pt-4 border-t border-slate-100 flex flex-col gap-3">
+                        <button type="button" onclick="toggleRevisionForm({{ local.id }})" id="btn-toggle-{{ local.id }}" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5">
+                            <i class="bi bi-lightning-charge-fill"></i> Iniciar Revisión Directa
+                        </button>
+
+                        <!-- Formulario de Revisión Oculto -->
+                        <div id="form-container-{{ local.id }}" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-xl p-4 transition-all duration-300">
+                            <form action="{% url 'revision_ventanilla_directa' %}" method="POST" class="flex flex-col gap-3">
+                                {% csrf_token %}
+                                <input type="hidden" name="local_id" value="{{ local.id }}">
+
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">N° Formulario Físico (Requerido)</label>
+                                    <div class="relative">
+                                        <i class="bi bi-hash absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                        <input type="text" name="numero_formulario" id="revision-form-input-{{ local.id }}"
+                                               class="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-2 py-2 text-xs text-slate-700 focus:ring-1 focus:ring-emerald-500 focus:border-transparent outline-none transition-all placeholder-slate-400" 
+                                               placeholder="N° Formulario físico entregado" autocomplete="off" required>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Teléfono de Contacto (Requerido)</label>
+                                    <div class="relative">
+                                        <i class="bi bi-telephone absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                        <input type="text" name="telefono_contacto" id="revision-tel-input-{{ local.id }}"
+                                               value="{{ local.propietario.perfil.telefono|default:'' }}"
+                                               class="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-2 py-2 text-xs text-slate-700 focus:ring-1 focus:ring-emerald-500 focus:border-transparent outline-none transition-all placeholder-slate-400" 
+                                               placeholder="Teléfono móvil" autocomplete="off" required>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Referencia de Ubicación (Opcional)</label>
+                                    <div class="relative">
+                                        <i class="bi bi-map absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                        <input type="text" name="referencia_ubicacion" value=""
+                                               class="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-2 py-2 text-xs text-slate-700 focus:ring-1 focus:ring-emerald-500 focus:border-transparent outline-none transition-all placeholder-slate-400" 
+                                               placeholder="Ej: Frente a la escuela" autocomplete="off">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="w-full mt-2 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5 relative overflow-hidden group">
+                                    <span class="absolute right-0 top-0 h-full w-10 bg-white/20 skew-x-12 translate-x-full group-hover:translate-x-[-300%] transition-transform duration-1000 ease-out"></span>
+                                    <i class="bi bi-check2-circle"></i> Confirmar y Aprobar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-full py-20 text-center">
+                <div class="inline-flex p-4 rounded-full bg-slate-50 mb-4 text-slate-400 border border-slate-100">
+                    <i class="bi bi-search text-4xl"></i>
+                </div>
+                {% if query %}
+                <h3 class="text-slate-800 font-bold text-lg">No se encontraron locales</h3>
+                <p class="text-slate-400 text-sm mt-1">Intente buscar usando otros términos, RUC o el nombre comercial.</p>
+                {% else %}
+                <h3 class="text-slate-800 font-bold text-lg">Revisión Directa en Ventanilla</h3>
+                <p class="text-slate-400 text-sm mt-1">Busque el local del contribuyente por RUC o Nombre Comercial para procesar su renovación inmediata.</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- Pestaña: Subsanación en Ventanilla (Con Observaciones) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for turno in turnos %}
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-apple hover:shadow-lg transition-all group relative overflow-hidden flex flex-col h-full">
+                <!-- Banda Superior de Estado (Amber para reprobados/observaciones) -->
+                <div class="h-1.5 w-full bg-amber-500"></div>
+
+                <!-- Cuerpo -->
+                <div class="p-5 flex-1 flex flex-col">
+                    <!-- Header Tarjeta: Fecha y Estado -->
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-2">
+                            <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 text-center min-w-[45px]">
+                                <span class="block text-lg font-bold text-slate-800 leading-none">{{ turno.agenda.fecha|date:"d" }}</span>
+                                <span class="block text-[0.6rem] text-slate-400 uppercase font-bold">{{ turno.agenda.fecha|date:"M" }}</span>
+                            </div>
+                            <span class="text-xs text-slate-500 font-medium">{{ turno.get_bloque_display }}</span>
+                        </div>
                         <span class="px-2 py-1 bg-amber-50 text-amber-600 text-[10px] font-bold rounded-md border border-amber-100 uppercase tracking-wide">
                             Con Observaciones
                         </span>
-                    {% else %}
-                        <span class="px-2 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-bold rounded-md border border-emerald-100 uppercase tracking-wide">
-                            En Ruta
-                        </span>
-                    {% endif %}
-                </div>
+                    </div>
 
-                <!-- Datos del Local -->
-                <h3 class="text-lg font-bold text-slate-800 mb-1 truncate" title="{{ turno.establecimiento.nombre_comercial }}">
-                    {{ turno.establecimiento.nombre_comercial }}
-                </h3>
-                
-                <div class="space-y-2 mb-4">
-                    <p class="text-xs text-slate-500 flex items-start gap-2">
-                        <i class="bi bi-geo-alt mt-0.5 text-slate-400"></i>
-                        <span class="line-clamp-2">{{ turno.establecimiento.direccion }}</span>
-                    </p>
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-50">
-                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
-                            <i class="bi bi-person text-slate-400"></i> {{ turno.establecimiento.propietario.first_name|truncatechars:15 }}
+                    <!-- Datos del Local -->
+                    <h3 class="text-lg font-bold text-slate-800 mb-1 truncate" title="{{ turno.establecimiento.nombre_comercial }}">
+                        {{ turno.establecimiento.nombre_comercial }}
+                    </h3>
+                    
+                    <div class="space-y-2 mb-4">
+                        <p class="text-xs text-slate-500 flex items-start gap-2">
+                            <i class="bi bi-geo-alt mt-0.5 text-slate-400"></i>
+                            <span class="line-clamp-2">{{ turno.establecimiento.direccion }}</span>
                         </p>
-                        {% if turno.telefono_contacto %}
-                        <a href="tel:{{ turno.telefono_contacto }}" class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full hover:bg-emerald-100 transition-colors">
-                            <i class="bi bi-telephone-fill mr-1"></i> {{ turno.telefono_contacto }}
-                        </a>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-50">
+                            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                                <i class="bi bi-person text-slate-400"></i> {{ turno.establecimiento.propietario.first_name|truncatechars:15 }}
+                            </p>
+                            {% if turno.telefono_contacto %}
+                            <a href="tel:{{ turno.telefono_contacto }}" class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full hover:bg-emerald-100 transition-colors">
+                                <i class="bi bi-telephone-fill mr-1"></i> {{ turno.telefono_contacto }}
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Detalles de observaciones del Inspector en campo -->
+                    <div class="bg-amber-50/50 border border-amber-100 rounded-xl p-3.5 mb-4 text-xs text-slate-700">
+                        <p class="font-bold text-amber-700 flex items-center gap-1.5 mb-1">
+                            <i class="bi bi-exclamation-triangle-fill"></i> Observación del Inspector:
+                        </p>
+                        <p class="italic leading-normal text-slate-600">{{ turno.observaciones_tecnicas|default:"Sin detalles específicos." }}</p>
+                        {% if turno.numero_formulario %}
+                        <p class="mt-2 text-[10px] text-slate-400 font-bold">Formulario Físico Dejado: N° {{ turno.numero_formulario }}</p>
                         {% endif %}
                     </div>
-                </div>
 
-                <!-- Detalles de observaciones del Inspector en campo -->
-                {% if turno.estado == 'REPROBADO' %}
-                <div class="bg-amber-50/50 border border-amber-100 rounded-xl p-3.5 mb-4 text-xs text-slate-700">
-                    <p class="font-bold text-amber-700 flex items-center gap-1.5 mb-1">
-                        <i class="bi bi-exclamation-triangle-fill"></i> Observación del Inspector:
-                    </p>
-                    <p class="italic leading-normal text-slate-600">{{ turno.observaciones_tecnicas|default:"Sin detalles específicos." }}</p>
-                    {% if turno.numero_formulario %}
-                    <p class="mt-2 text-[10px] text-slate-400 font-bold">Formulario Físico Dejado: N° {{ turno.numero_formulario }}</p>
-                    {% endif %}
-                </div>
-                {% endif %}
-
-                <!-- Acciones (Footer Sticky al fondo de la tarjeta) -->
-                <div class="mt-auto pt-4 border-t border-slate-100">
-                    {% if turno.estado == 'EJECUTADA' %}
-                        <!-- Formulario Finalizar -->
-                        <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex flex-col gap-2" id="form-cierre-full-{{turno.id}}">
-                            {% csrf_token %}
-                            <input type="hidden" name="resultado" id="resultado-full-{{turno.id}}" value="aprobado">
-                            <input type="hidden" name="motivo_reprobacion" id="motivo-full-{{turno.id}}" value="">
-                            
-                             <div class="relative w-full">
-                                <i class="bi bi-hash absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
-                                <input type="text" name="numero_formulario" id="num-form-input-{{turno.id}}"
-                                       class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-2 text-xs text-slate-700 focus:ring-1 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-slate-400" 
-                                       placeholder="N° Formulario Físico (Requerido)" autocomplete="off">
-                            </div>
-                            <div class="flex gap-2 mt-1">
-                                <button type="button" onclick="submitCierreForm({{ turno.id }}, 'aprobado')" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
-                                    Aprobar <i class="bi bi-check2"></i>
-                                </button>
-                                <button type="button" onclick="submitCierreForm({{ turno.id }}, 'reprobado')" class="flex-1 py-1.5 bg-red-100 hover:bg-red-600 text-red-600 hover:text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
-                                    Reprobar <i class="bi bi-x-lg"></i>
-                                </button>
-                            </div>
-                        </form>
-                    {% elif turno.estado == 'REPROBADO' %}
-                        <!-- Aprobación en Ventanilla / Estación -->
+                    <!-- Acciones (Aprobación en Ventanilla) -->
+                    <div class="mt-auto pt-4 border-t border-slate-100">
                         <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex flex-col gap-2" id="form-cierre-ventanilla-{{turno.id}}">
                             {% csrf_token %}
                             <input type="hidden" name="resultado" value="aprobado">
@@ -149,42 +215,26 @@
                                 <i class="bi bi-check-circle-fill"></i> Aprobar en Ventanilla (Subsanado)
                             </button>
                         </form>
-                    {% else %}
-                        <!-- Botones de Campo -->
-                        <div class="grid grid-cols-2 gap-2">
-                            <form action="{% url 'marcar_ejecutada' turno.id %}" method="POST">
-                                {% csrf_token %}
-                                <button type="submit" class="w-full py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                                    <i class="bi bi-check-circle-fill"></i> Visitado
-                                </button>
-                            </form>
-                            <form action="{% url 'reportar_ausencia' turno.id %}" method="POST" onsubmit="return confirm('¿Confirmar AUSENTE?');">
-                                {% csrf_token %}
-                                <button type="submit" class="w-full py-2 bg-white border border-slate-200 text-slate-500 hover:text-amber-600 hover:border-amber-300 hover:bg-amber-50 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
-                                    <i class="bi bi-shop-window"></i> Ausente
-                                </button>
-                            </form>
-                        </div>
-                    {% endif %}
+                    </div>
                 </div>
             </div>
-        </div>
-        {% empty %}
-        <div class="col-span-full py-20 text-center">
-            <div class="inline-flex p-4 rounded-full bg-slate-50 mb-4 text-emerald-500 border border-emerald-100">
-                <i class="bi bi-check2-all text-4xl"></i>
+            {% empty %}
+            <div class="col-span-full py-20 text-center">
+                <div class="inline-flex p-4 rounded-full bg-slate-50 mb-4 text-emerald-500 border border-emerald-100">
+                    <i class="bi bi-check2-all text-4xl"></i>
+                </div>
+                <h3 class="text-slate-800 font-bold text-lg">Todo al día</h3>
+                <p class="text-slate-400 text-sm mt-1">No hay inspecciones con observaciones pendientes con los filtros actuales.</p>
+                {% if query %}
+                <a href="?" class="text-brand-red text-xs font-bold hover:underline mt-2 inline-block">Limpiar filtros</a>
+                {% endif %}
             </div>
-            <h3 class="text-slate-800 font-bold text-lg">Todo al día</h3>
-            <p class="text-slate-400 text-sm mt-1">No hay inspecciones pendientes con los filtros actuales.</p>
-            {% if query or estado_filter != 'todos' %}
-            <a href="?" class="text-brand-red text-xs font-bold hover:underline mt-2 inline-block">Limpiar filtros</a>
-            {% endif %}
+            {% endfor %}
         </div>
-        {% endfor %}
-    </div>
+    {% endif %}
 
     <!-- PAGINACIÓN -->
-    {% if turnos.has_other_pages %}
+    {% if estado_filter != 'revision' and turnos.has_other_pages %}
     <div class="mt-8 flex justify-center">
         <nav class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
             {% if turnos.has_previous %}
@@ -209,31 +259,21 @@
 </div>
 
 <script>
-    function submitCierreForm(turnoId, resultado) {
-        const numInput = document.getElementById('num-form-input-' + turnoId);
-        const form = document.getElementById('form-cierre-full-' + turnoId);
-        const resInput = document.getElementById('resultado-full-' + turnoId);
-        const motInput = document.getElementById('motivo-full-' + turnoId);
-        
-        const numVal = numInput.value.trim();
-        if (!numVal) {
-            alert("Error: Ingrese el Número del Formulario Físico entregado al local.");
-            numInput.focus();
-            return;
+    function toggleRevisionForm(localId) {
+        const formContainer = document.getElementById('form-container-' + localId);
+        const btnToggle = document.getElementById('btn-toggle-' + localId);
+        if (formContainer.classList.contains('hidden')) {
+            formContainer.classList.remove('hidden');
+            btnToggle.innerHTML = '<i class="bi bi-dash-circle-fill"></i> Cancelar Revisión';
+            btnToggle.classList.replace('bg-emerald-600', 'bg-slate-500');
+            btnToggle.classList.replace('hover:bg-emerald-700', 'hover:bg-slate-600');
+            document.getElementById('revision-form-input-' + localId).focus();
+        } else {
+            formContainer.classList.add('hidden');
+            btnToggle.innerHTML = '<i class="bi bi-lightning-charge-fill"></i> Iniciar Revisión Directa';
+            btnToggle.classList.replace('bg-slate-500', 'bg-emerald-600');
+            btnToggle.classList.replace('hover:bg-slate-600', 'hover:bg-emerald-700');
         }
-
-        resInput.value = resultado;
-        
-        if (resultado === 'reprobado') {
-            const motivo = prompt("Detalle detalladamente las observaciones técnicas / motivos por los cuales NO aprueba el establecimiento:");
-            if (!motivo || !motivo.trim()) {
-                alert("Operación cancelada: El motivo es requerido para reprobar.");
-                return;
-            }
-            motInput.value = motivo.trim();
-        }
-
-        form.submit();
     }
 </script>
 {% endblock %}

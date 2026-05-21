@@ -12,7 +12,7 @@ from ..forms import (
     AltaContribuyenteForm, TipoEstablecimientoForm, EditarUsuarioForm, NuevoInspectorForm, CargaMasivaForm
 )
 from ..models import (
-    Establecimiento, TipoEstablecimiento, AgendaDiaria, Turno, OPCIONES_PARROQUIA, Notificacion, PerfilUsuario
+    Establecimiento, TipoEstablecimiento, AgendaDiaria, Turno, OPCIONES_PARROQUIA, Notificacion, PerfilUsuario, EventoInspeccion
 )
 from ..utils import enviar_correo_html
 import openpyxl
@@ -429,40 +429,146 @@ def cancelar_inspeccion_staff(request):
 def cierre_inspecciones(request):
     # 1. Capturar parámetros de filtro
     q = request.GET.get('q', '')
-    estado_filter = request.GET.get('estado', 'todos') # 'todos', 'ruta', 'informe', 'observaciones'
+    estado_filter = request.GET.get('estado', 'observaciones') # 'observaciones', 'revision'
     
-    # 2. Consulta Base: Turnos activos para cierre u observaciones pendientes de subsanación
-    turnos_list = Turno.objects.filter(
-        estado__in=['CONFIRMADO', 'EJECUTADA', 'REPROBADO']
-    ).select_related(
-        'establecimiento__propietario__perfil', 
-        'agenda', 
-        'inspector'
-    ).order_by('agenda__fecha', 'bloque') # Prioridad por fecha
+    # 2. Si el filtro es 'revision', buscamos locales; de lo contrario, buscamos turnos REPROBADO
+    turnos_list = []
+    locales = []
     
-    # 3. Aplicar Filtros
-    if q:
-        turnos_list = turnos_list.filter(
-            Q(establecimiento__nombre_comercial__icontains=q) |
-            Q(establecimiento__propietario__perfil__ruc__icontains=q) |
-            Q(establecimiento__direccion__icontains=q) |
-            Q(numero_formulario__icontains=q)
-        )
-    
-    if estado_filter == 'ruta':
-        turnos_list = turnos_list.filter(estado='CONFIRMADO')
-    elif estado_filter == 'informe':
-        turnos_list = turnos_list.filter(estado='EJECUTADA')
-    elif estado_filter == 'observaciones':
-        turnos_list = turnos_list.filter(estado='REPROBADO')
+    if estado_filter == 'revision':
+        if q:
+            locales = Establecimiento.objects.filter(
+                Q(propietario__perfil__ruc__icontains=q) |
+                Q(nombre_comercial__icontains=q) |
+                Q(razon_social__icontains=q)
+            ).select_related('propietario__perfil', 'tipo').order_by('nombre_comercial')[:10]
+    else:
+        # Mostramos únicamente turnos REPROBADO (Con Observaciones) para subsanación
+        turnos_list = Turno.objects.filter(
+            estado='REPROBADO'
+        ).select_related(
+            'establecimiento__propietario__perfil', 
+            'agenda', 
+            'inspector'
+        ).order_by('agenda__fecha', 'bloque')
+        
+        if q:
+            turnos_list = turnos_list.filter(
+                Q(establecimiento__nombre_comercial__icontains=q) |
+                Q(establecimiento__propietario__perfil__ruc__icontains=q) |
+                Q(establecimiento__direccion__icontains=q) |
+                Q(numero_formulario__icontains=q)
+            )
 
-    # 4. Paginación (10 tarjetas por página para unificar con el requerimiento)
-    paginator = Paginator(turnos_list, 10) 
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    
+    # 3. Paginación si estamos en la pestaña de Subsanaciones
+    page_obj = None
+    if estado_filter != 'revision':
+        paginator = Paginator(turnos_list, 10) 
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+        
     return render(request, 'staff/cierre.html', {
         'turnos': page_obj,
+        'locales': locales,
         'query': q,
         'estado_filter': estado_filter
     })
+
+@login_required
+@user_passes_test(es_staff)
+@transaction.atomic
+def revision_ventanilla_directa(request):
+    if request.method == 'POST':
+        local_id = request.POST.get('local_id')
+        local = get_object_or_404(Establecimiento, id=local_id)
+        
+        # 1. Validar restricción anual
+        current_year = date.today().year
+        aprobado_este_ano = Turno.objects.filter(
+            establecimiento=local,
+            estado='TERMINADO',
+            agenda__fecha__year=current_year
+        ).exists()
+        
+        if aprobado_este_ano:
+            messages.error(request, f"❌ Error: El establecimiento '{local.nombre_comercial}' ya tiene una inspección APROBADA en el presente año natural ({current_year}).")
+            return redirect('cierre_inspecciones')
+            
+        # 2. Capturar inputs
+        num_formulario = request.POST.get('numero_formulario')
+        telefono = request.POST.get('telefono_contacto')
+        referencia = request.POST.get('referencia_ubicacion', '')
+        
+        if not num_formulario or not telefono:
+            messages.error(request, "❌ Error: El número de formulario físico y el teléfono de contacto son obligatorios.")
+            return redirect('cierre_inspecciones')
+            
+        # 3. Obtener o crear AgendaDiaria para hoy
+        agenda, _ = AgendaDiaria.objects.get_or_create(
+            fecha=date.today(),
+            defaults={
+                'parroquia_destino': local.parroquia,
+                'capacidad_manana': 5,
+                'capacidad_tarde': 5,
+                'cupos_habilitados': True
+            }
+        )
+        
+        # 4. Buscar si tiene un turno activo para transicionarlo o anularlo
+        turno_activo = Turno.objects.filter(
+            establecimiento=local, 
+            estado__in=['PENDIENTE', 'CONFIRMADO', 'REPROBADO']
+        ).first()
+        
+        from django.utils import timezone
+        if turno_activo:
+            turno = turno_activo
+            turno.agenda = agenda  # Mover a la agenda de hoy
+            turno.estado = 'TERMINADO'
+            turno.numero_formulario = num_formulario
+            turno.telefono_contacto = telefono
+            if referencia:
+                turno.referencia_ubicacion = referencia
+            turno.observaciones_tecnicas = "Revisión Directa en Ventanilla (Extintor Subsanado / Renovación Directa)"
+            turno.fecha_finalizacion = timezone.now()
+            turno.inspector = request.user
+            turno._bypass_state_transitions = True
+            turno.save()
+        else:
+            turno = Turno(
+                agenda=agenda,
+                establecimiento=local,
+                bloque='MANANA',
+                estado='TERMINADO',
+                inspector=request.user,
+                telefono_contacto=telefono,
+                referencia_ubicacion=referencia,
+                numero_formulario=num_formulario,
+                observaciones_tecnicas="Revisión Directa en Ventanilla (Extintor Subsanado / Renovación Directa)",
+                fecha_finalizacion=timezone.now()
+            )
+            turno._bypass_state_transitions = True
+            turno.save()
+            
+        # 5. Crear Notificación
+        Notificacion.objects.create(
+            usuario=local.propietario,
+            titulo="Inspección Aprobada en Ventanilla ✅",
+            mensaje=f"Su local '{local.nombre_comercial}' ha sido aprobado en ventanilla. Formulario N° {num_formulario}.",
+            tipo="SUCCESS",
+            link="/portal/"
+        )
+        
+        # 6. Registrar Evento de Logística
+        EventoInspeccion.objects.create(
+            turno=turno,
+            inspector=request.user,
+            tipo_evento='FINALIZACION',
+            fecha_evento=timezone.now(),
+            metadata={'resultado': 'APROBADO_VENTANILLA_DIRECTA', 'formulario': num_formulario}
+        )
+        
+        messages.success(request, f"✅ Éxito: Revisión en ventanilla registrada para '{local.nombre_comercial}'. Formulario N° {num_formulario} aprobado.")
+        return redirect('cierre_inspecciones')
+        
+    return redirect('cierre_inspecciones')

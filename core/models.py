@@ -197,10 +197,11 @@ class Turno(models.Model):
         if self.estado == 'TERMINADO':
             if not self.numero_formulario:
                 raise ValidationError("Un turno terminado requiere un número de formulario.")
-            if original and original.estado == 'PENDIENTE':
-                raise ValidationError("No se puede pasar de PENDIENTE a TERMINADO directamente.")
-            if not original:
-                raise ValidationError("No se puede crear un turno directamente en estado TERMINADO.")
+            if not getattr(self, '_bypass_state_transitions', False):
+                if original and original.estado == 'PENDIENTE':
+                    raise ValidationError("No se puede pasar de PENDIENTE a TERMINADO directamente.")
+                if not original:
+                    raise ValidationError("No se puede crear un turno directamente en estado TERMINADO.")
 
         # 3. Validación de aprobación anual (Un local no puede agendar más si ya aprobó en el año natural actual)
         if not self.pk and self.establecimiento and self.agenda and self.agenda.fecha:

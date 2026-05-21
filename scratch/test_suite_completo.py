@@ -528,3 +528,119 @@ def test_restriccion_mismo_dia_ciudadano(agenda, local):
     assert any("mismo día" in str(m.message).lower() for m in messages_list)
 
 
+def test_revision_ventanilla_directa_crea_turno(inspector, local):
+    """Valida que la revisión directa en ventanilla cree un turno TERMINADO."""
+    from django.test import Client
+    from django.urls import reverse
+    from core.models import Turno, EventoInspeccion, Notificacion
+    
+    client = Client()
+    client.force_login(inspector)
+    
+    url = reverse('revision_ventanilla_directa')
+    response = client.post(url, {
+        'local_id': local.id,
+        'numero_formulario': 'FORM-VENTANILLA-999',
+        'telefono_contacto': '0988888888',
+        'referencia_ubicacion': 'Esquina del parque'
+    }, follow=True)
+    
+    # Debe redirigir de vuelta a cierre_inspecciones con éxito
+    assert response.status_code == 200
+    
+    # Comprobar que se creó el turno
+    turno = Turno.objects.filter(establecimiento=local, numero_formulario='FORM-VENTANILLA-999').first()
+    assert turno is not None
+    assert turno.estado == 'TERMINADO'
+    assert turno.telefono_contacto == '0988888888'
+    assert turno.referencia_ubicacion == 'Esquina del parque'
+    assert turno.observaciones_tecnicas == "Revisión Directa en Ventanilla (Extintor Subsanado / Renovación Directa)"
+    assert turno.inspector == inspector
+    
+    # Comprobar que se creó la notificación
+    notificacion = Notificacion.objects.filter(usuario=local.propietario).first()
+    assert notificacion is not None
+    assert "Aprobada en Ventanilla" in notificacion.titulo
+    
+    # Comprobar que se creó el evento de inspección
+    evento = EventoInspeccion.objects.filter(turno=turno).first()
+    assert evento is not None
+    assert evento.tipo_evento == 'FINALIZACION'
+    assert evento.metadata.get('resultado') == 'APROBADO_VENTANILLA_DIRECTA'
+
+
+def test_revision_ventanilla_directa_transiciona_turno(inspector, local, agenda, turno_base):
+    """Valida que si existe un turno activo, se transicione a TERMINADO en lugar de duplicarse."""
+    from django.test import Client
+    from django.urls import reverse
+    from core.models import Turno
+    
+    client = Client()
+    client.force_login(inspector)
+    
+    url = reverse('revision_ventanilla_directa')
+    response = client.post(url, {
+        'local_id': local.id,
+        'numero_formulario': 'FORM-TRANSICIONED',
+        'telefono_contacto': '0977777777',
+        'referencia_ubicacion': 'Cerca del mercado'
+    }, follow=True)
+    
+    assert response.status_code == 200
+    
+    # Comprobar que el turno original (turno_base) se actualizó
+    turno_base.refresh_from_db()
+    assert turno_base.estado == 'TERMINADO'
+    assert turno_base.numero_formulario == 'FORM-TRANSICIONED'
+    assert turno_base.telefono_contacto == '0977777777'
+    assert turno_base.referencia_ubicacion == 'Cerca del mercado'
+    
+    # Comprobar que no hay turnos duplicados activos
+    assert Turno.objects.filter(establecimiento=local).count() == 1
+
+
+def test_revision_ventanilla_directa_bloqueo_anual(inspector, local):
+    """Valida que no se pueda realizar revisión directa si ya se aprobó este año."""
+    from django.test import Client
+    from django.urls import reverse
+    from core.models import Turno, AgendaDiaria
+    
+    # 1. Crear un turno TERMINADO hoy
+    agenda_hoy = AgendaDiaria.objects.create(
+        fecha=date.today(),
+        parroquia_destino=local.parroquia,
+        capacidad_manana=5,
+        capacidad_tarde=5,
+        cupos_habilitados=True
+    )
+    
+    turno_primero = Turno(
+        agenda=agenda_hoy,
+        establecimiento=local,
+        bloque='MANANA',
+        estado='TERMINADO',
+        inspector=inspector,
+        telefono_contacto='0988888888',
+        numero_formulario='FORM-PRIMERO'
+    )
+    turno_primero._bypass_state_transitions = True
+    turno_primero.save()
+    
+    # 2. Intentar hacer revisión directa
+    client = Client()
+    client.force_login(inspector)
+    
+    url = reverse('revision_ventanilla_directa')
+    response = client.post(url, {
+        'local_id': local.id,
+        'numero_formulario': 'FORM-SEGUNDO',
+        'telefono_contacto': '0988888888',
+        'referencia_ubicacion': ''
+    }, follow=True)
+    
+    # Comprobar que sale mensaje de error
+    messages_list = list(response.context.get('messages', []))
+    assert any("ya tiene una inspección APROBADA" in str(m.message) for m in messages_list)
+    
+    # Comprobar que el segundo turno no se creó
+    assert Turno.objects.filter(establecimiento=local).count() == 1

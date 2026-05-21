@@ -51,6 +51,7 @@ services:
 
     volumes:
       - static_volume:/app/staticfiles
+      - ./logs:/app/logs
 
   # 3. Nginx (Servidor Web)
 

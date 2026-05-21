@@ -1,360 +1,690 @@
-{% extends 'base.html' %}
+{% extends 'base_citizen.html' %}
 {% load static %}
-{% block title %}Inicio - Cuerpo de Bomberos Tulcán{% endblock %}
+{% block title %}CBT Digital | Cuerpo de Bomberos de Tulcán - Inspecciones y Prevención{% endblock %}
+
+{% block meta_description %}Agenda tu inspección de seguridad contra incendios en Tulcán de forma rápida y digital. Portal oficial para trámites de prevención del Cuerpo de Bomberos de Tulcán.{% endblock %}
+
+{% block og_title %}CBT Digital | Trámites de Seguridad y Prevención de Incendios{% endblock %}
+{% block og_description %}Simplifica tu cumplimiento legal con el portal de agendamiento digital del Cuerpo de Bomberos de Tulcán. Seguridad y eficiencia a un clic.{% endblock %}
+
+{% block extra_head %}
+<!-- JSON-LD Estructurado -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "GovernmentOrganization",
+  "name": "Cuerpo de Bomberos de Tulcán",
+  "alternateName": "CBT Digital",
+  "url": "https://cbtagendamiento.org",
+  "logo": "https://cbtagendamiento.org/static/img/icon-192.png",
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "telephone": "+593-6-2980-229",
+    "contactType": "emergency",
+    "areaServed": "EC-C",
+    "availableLanguage": "Spanish"
+  },
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Av. Manabý y Rafael Carvajal",
+    "addressLocality": "Tulcán",
+    "addressRegion": "Carchi",
+    "addressCountry": "EC"
+  },
+  "sameAs": [
+    "https://www.facebook.com/BomberosGADMT?locale=es_LA",
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
-
-<!-- CONTENEDOR FULL WIDTH (Corrección: Márgenes negativos superiores agregados) -->
-<div class="w-screen relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] -mt-4 md:-mt-8 overflow-x-hidden font-sans bg-slate-50">
-
-    <!-- ESTILOS LOCALES -->
+<div class="w-screen relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] -mt-4 md:-mt-8 overflow-x-hidden font-sans bg-white">
+    
     <style>
-        .hero-bg {
-            background-image: url('{% static 'img/fondo_hero.jpg' %}');
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed; /* Efecto Parallax */
+        /* Estilos Premium y Animaciones */
+        #top-navbar {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-bottom: none !important;
+            box-shadow: none !important;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            z-index: 100 !important;
         }
-        .glass-dark {
-            background: rgba(15, 23, 42, 0.75);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+        #top-navbar.scrolled {
+            background: rgba(204, 0, 0, 0.96) !important; 
+            backdrop-filter: blur(25px) saturate(200%) !important;
+            -webkit-backdrop-filter: blur(25px) saturate(200%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+            box-shadow: 0 10px 30px rgba(204, 0, 0, 0.2) !important;
         }
-        .glass-light {
-            background: rgba(255, 255, 255, 0.6);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
+        #top-navbar.scrolled .btn-premium-red {
+            background: #ffffff !important;
+            color: #CC0000 !important;
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3) !important;
         }
-        .text-gradient {
-            background: linear-gradient(to right, #ef4444, #fbbf24);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+        #top-navbar.scrolled .btn-premium-red:hover {
+            background: rgba(255, 255, 255, 0.9) !important;
+            transform: translateY(-1px) !important;
         }
-        /* Animación de entrada suave */
+        #top-navbar.scrolled .btn-premium-red i,
+        #top-navbar.scrolled .btn-premium-red span {
+            color: #CC0000 !important;
+            -webkit-text-fill-color: initial !important;
+            background: transparent !important;
+        }
+        .hero-gradient {
+            background: radial-gradient(circle at 75% 30%, rgba(254, 242, 242, 1) 0%, rgba(255, 255, 255, 1) 100%);
+        }
+        .text-glow {
+            text-shadow: 0 0 40px rgba(239, 68, 68, 0.15);
+        }
         .reveal {
             opacity: 0;
             transform: translateY(30px);
-            transition: all 1s cubic-bezier(0.5, 0, 0, 1);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .reveal.active {
             opacity: 1;
             transform: translateY(0);
         }
+        .float-anim {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .card-glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .shadow-apple-hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .shadow-apple-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+        }
+        /* Animated gradient shine for text */
+        .text-gradient-animate {
+            background: linear-gradient(to right, #EF4444, #F97316, #EF4444);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: text-shine 4s linear infinite;
+        }
+        @keyframes text-shine {
+            to { background-position: 200% center; }
+        }
+        /* Floating abstract color blobs */
+        .blob-animate {
+            animation: pulse-blob 8s ease-in-out infinite alternate;
+        }
+        @keyframes pulse-blob {
+            0% { transform: scale(1) translate(0px, 0px); }
+            50% { transform: scale(1.15) translate(20px, -15px); }
+            100% { transform: scale(0.9) translate(-10px, 10px); }
+        }
+        /* Hover card scaling */
+        .hover-card-grow {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .hover-card-grow:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(239, 68, 68, 0.08);
+            border-color: rgba(239, 68, 68, 0.15);
+        }
+        
+        /* Apple-Style Squircle Icon Wrappers */
+        .apple-squircle {
+            width: 68px;
+            height: 68px;
+            border-radius: 20px; /* Golden ratio macOS squircles */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .apple-squircle::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0));
+            opacity: 0.8;
+        }
+        .apple-squircle i {
+            font-size: 1.85rem;
+            color: #ffffff !important;
+            z-index: 2;
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        /* Specific Apple squircle gradient colors */
+        .apple-bg-red {
+            background: linear-gradient(135deg, #FF453A 0%, #FF9F0A 100%) !important; /* Fire Orange-Red */
+            box-shadow: 0 10px 25px rgba(255, 69, 58, 0.35) !important;
+        }
+        .apple-bg-blue {
+            background: linear-gradient(135deg, #0A84FF 0%, #30D158 100%) !important; /* Cyber Blue-Green */
+            box-shadow: 0 10px 25px rgba(10, 132, 255, 0.35) !important;
+        }
+        .apple-bg-purple {
+            background: linear-gradient(135deg, #BF5AF2 0%, #FF375F 100%) !important; /* Royal Purple-Pink */
+            box-shadow: 0 10px 25px rgba(191, 90, 242, 0.35) !important;
+        }
+        .apple-bg-gold {
+            background: linear-gradient(135deg, #FFD60A 0%, #FF9F0A 100%) !important; /* Golden Orange */
+            box-shadow: 0 10px 25px rgba(255, 214, 10, 0.35) !important;
+        }
+
+        /* Hover animations for squircle icons */
+        .hover-card-grow:hover .apple-squircle {
+            transform: scale(1.12) rotate(6deg);
+        }
+        .hover-card-grow:hover .apple-squircle i {
+            transform: scale(1.22);
+        }
+        
+        /* Dark Theme Obsidian Gradients */
+        .bg-obsidian {
+            background: linear-gradient(135deg, #0F172A 0%, #020617 50%, #000000 100%);
+        }
     </style>
 
-    <!-- 1. HERO SECTION (Inmersivo) -->
-    <div class="relative h-[90vh] w-full flex items-center justify-center hero-bg">
-        <div class="absolute inset-0 bg-slate-900/80"></div>
-        
-        <!-- Decoración de luz -->
-        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-gradient-to-b from-transparent via-slate-900/50 to-slate-50 z-0"></div>
+    <!-- 1. HERO SECTION -->
+    <section class="relative min-h-[98vh] flex flex-col justify-center pt-16 pb-12 hero-gradient overflow-hidden">
+        <!-- Spacer for Fixed Header -->
+        <div class="h-20 sm:h-24 w-full shrink-0"></div>
 
-        <div class="relative z-10 text-center px-4 max-w-5xl mx-auto">
-            <!-- Badge Animado -->
-            <div class="inline-flex items-center gap-3 px-4 py-2 rounded-full glass-dark text-red-200 text-xs font-bold uppercase tracking-widest mb-8 shadow-2xl animate-[bounce_3s_infinite]">
-                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> 
-                CBT Digital 2025
-            </div>
-            
-            <h1 class="text-5xl md:text-7xl lg:text-8xl font-black text-white leading-tight tracking-tighter mb-6 drop-shadow-lg reveal active">
-                Seguridad que <br>
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-400">Salva Vidas</span>
-            </h1>
-            
-            <p class="text-lg md:text-2xl text-slate-300 max-w-2xl mx-auto mb-10 font-light leading-relaxed reveal active" style="transition-delay: 0.2s;">
-                Plataforma de Agemdamiento para Inspecciones Preventivas. <br class="hidden md:block">
-                Trámites más rápidos, transparentes y accesibles para todo Tulcán.
-            </p>
-            
-            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center reveal active" style="transition-delay: 0.4s;">
-                {% if user.is_authenticated %}
-                    <a href="{% if user.is_staff %}{% url 'dashboard_staff' %}{% else %}{% url 'home_ciudadano' %}{% endif %}" 
-                       class="px-8 py-4 bg-white text-slate-900 rounded-full font-bold hover:bg-slate-100 transition-all shadow-[0_0_30px_rgba(255,255,255,0.3)] flex items-center gap-3 hover:scale-105 transform">
-                        <i class="bi bi-speedometer2"></i> Ir a mi Panel
-                    </a>
-                {% else %}
-                    <a href="{% url 'login' %}" 
-                       class="px-8 py-4 bg-brand-red text-white rounded-full font-bold hover:bg-red-600 transition-all shadow-[0_0_30px_rgba(220,38,38,0.5)] flex items-center gap-3 hover:scale-105 transform">
-                        Iniciar Trámite <i class="bi bi-arrow-right"></i>
-                    </a>
-                {% endif %}
-                
-                <!-- BOTÓN PROBLEMÁTICO CORREGIDO EN EL SCRIPT DE ABAJO -->
-                <a href="#como-funciona" class="px-8 py-4 glass-dark text-white rounded-full font-bold hover:bg-white/10 transition-all flex items-center gap-2 smooth-scroll">
-                    <i class="bi bi-play-circle"></i> Conocer Proceso
-                </a>
-            </div>
-        </div>
+        <!-- Ambient Glowing Blobs -->
+        <div class="absolute top-1/4 left-1/3 -ml-40 w-96 h-96 bg-red-600/10 rounded-full blur-3xl blob-animate pointer-events-none"></div>
+        <div class="absolute top-1/2 right-1/4 w-80 h-80 bg-orange-500/10 rounded-full blur-3xl blob-animate pointer-events-none" style="animation-delay: -3s;"></div>
 
-        <!-- Scroll Indicator -->
-        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 text-white/30 animate-bounce">
-            <i class="bi bi-mouse text-3xl"></i>
-        </div>
-    </div>
-
-    <!-- 2. INFORMACIÓN INSTITUCIONAL (Sobre Nosotros) -->
-    <div class="py-24 px-6 bg-white relative overflow-hidden">
-        <div class="max-w-7xl mx-auto">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-                <div class="relative reveal">
-                    <div class="absolute inset-0 bg-brand-red/10 rounded-[3rem] transform rotate-3 scale-105"></div>
-                    
-                    <!-- IMAGEN INSTITUCIONAL ACTUALIZADA (fondo_hero.jpg) -->
-                    <img src="{% static 'img/img_2.jpg' %}" 
-                         alt="Bomberos Acción" 
-                         class="relative rounded-[3rem] shadow-2xl grayscale hover:grayscale-0 transition-all duration-700 z-10 w-full object-cover h-[500px]"
-                         onerror="this.style.display='none'"> <!-- Fallback si no carga -->
-                    
-                    <!-- Floating Card -->
-                    <div class="absolute bottom-8 -right-4 bg-white p-6 rounded-2xl shadow-xl border border-slate-100 z-20 max-w-xs animate-[float_6s_ease-in-out_infinite]">
-                        <div class="flex items-center gap-3 mb-2">
-                            <div class="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600"><i class="bi bi-shield-check-fill"></i></div>
-                            <span class="font-bold text-slate-800">Compromiso</span>
-                        </div>
-                        <p class="text-xs text-slate-500">"La prevención es nuestra herramienta más poderosa para proteger a la comunidad."</p>
-                    </div>
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full relative z-10 flex-grow">
+            <div class="reveal active">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-black uppercase tracking-wider mb-6 border border-red-100/50 shadow-sm shadow-red-100">
+                    <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span> Sistema Oficial Tulcán
                 </div>
-
-                <div class="space-y-8 reveal">
-                    <div>
-                        <h6 class="text-brand-red font-bold text-xs uppercase tracking-widest mb-2">Institucional</h6>
-                        <h2 class="text-4xl md:text-5xl font-black text-slate-900 mb-6">Unidad de Prevención de Incendios</h2>
-                        <p class="text-slate-500 text-lg leading-relaxed">
-                            El Cuerpo de Bomberos de Tulcán, a través de su unidad de prevención, vela por el cumplimiento de las normas de seguridad humana y protección contra incendios en edificaciones públicas y privadas.
-                        </p>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100 hover:border-red-100 hover:bg-red-50/30 transition-colors">
-                            <i class="bi bi-file-earmark-medical text-3xl text-brand-red mb-3 block"></i>
-                            <h4 class="font-bold text-slate-800 mb-1">Permisos</h4>
-                            <p class="text-xs text-slate-500">Emisión y renovación de permisos de funcionamiento anuales.</p>
+                <h1 class="text-6xl md:text-[5.5rem] font-black text-slate-900 leading-[0.9] tracking-tighter mb-8 text-glow">
+                    Protección <br> 
+                    <span class="text-gradient-animate">Digital</span>
+                </h1>
+                <p class="text-xl text-slate-500 max-w-lg mb-10 leading-relaxed font-semibold">
+                    Modernizamos la seguridad de Tulcán. Agende sus inspecciones de prevención de incendios de forma ágil, transparente y segura.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    {% if not user.is_authenticated %}
+                    <a href="{% url 'login' %}" class="btn-premium-red relative inline-flex items-center justify-center px-10 py-5 rounded-2xl font-black text-lg text-white shadow-2xl transition-all duration-300 hover:-translate-y-1 active:scale-95 overflow-hidden group">
+                        <span class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                        <span class="relative z-10 flex items-center gap-2">
+                            <i class="bi bi-box-arrow-in-right text-xl"></i> Iniciar Trámite
+                        </span>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'home_ciudadano' %}" class="px-10 py-5 bg-slate-900 text-white rounded-2xl font-black text-lg hover:bg-black transition-all hover:-translate-y-1 active:scale-95 shadow-xl">
+                        Ir al Portal
+                    </a>
+                    {% endif %}
+                    <a href="#proceso" class="px-10 py-5 bg-white text-slate-600 border border-slate-200 rounded-2xl font-black text-lg hover:bg-slate-50 transition-all hover:-translate-y-1 active:scale-95 shadow-sm">
+                        Ver Guía
+                    </a>
+                </div>
+            </div>
+            <div class="relative reveal active" style="transition-delay: 0.2s">
+                <img src="{% static 'img/hero_3d.jpg' %}" alt="CBT Hero" class="w-full h-auto float-anim drop-shadow-2xl rounded-[3rem] object-cover">
+                <!-- Data Floating Card -->
+                <div class="absolute -bottom-10 -left-10 card-glass p-6 rounded-[2rem] shadow-2xl max-w-xs border border-white/50 hidden md:block">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-red-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg">
+                            <i class="bi bi-shield-check"></i>
                         </div>
-                        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100 hover:border-blue-100 hover:bg-blue-50/30 transition-colors">
-                            <i class="bi bi-search text-3xl text-blue-600 mb-3 block"></i>
-                            <h4 class="font-bold text-slate-800 mb-1">Inspecciones</h4>
-                            <p class="text-xs text-slate-500">Visitas técnicas para evaluación de riesgos y seguridad.</p>
-                        </div>
-                        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100 hover:border-amber-100 hover:bg-amber-50/30 transition-colors">
-                            <i class="bi bi-lightbulb text-3xl text-amber-500 mb-3 block"></i>
-                            <h4 class="font-bold text-slate-800 mb-1">Asesoría</h4>
-                            <p class="text-xs text-slate-500">Guía en implementación de sistemas contra incendios.</p>
-                        </div>
-                        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100 hover:border-emerald-100 hover:bg-emerald-50/30 transition-colors">
-                            <i class="bi bi-people text-3xl text-emerald-500 mb-3 block"></i>
-                            <h4 class="font-bold text-slate-800 mb-1">Capacitación</h4>
-                            <p class="text-xs text-slate-500">Formación ciudadana en uso de extintores y evacuación.</p>
+                        <div>
+                            <div class="text-2xl font-black text-slate-900">{{ stats.eficiencia }}</div>
+                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mt-0.5">Efectividad Operativa</div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- 3. CÓMO FUNCIONA (Timeline Horizontal) -->
-    <div id="como-funciona" class="bg-slate-900 py-24 text-white relative overflow-hidden">
-        <!-- Patrón de fondo -->
-        <div class="absolute inset-0 opacity-5" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 30px 30px;"></div>
+    <!-- 2. STRENGTHS / STATS -->
+    <section class="py-16 bg-gradient-to-b from-white via-slate-50 to-slate-100 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 py-6">
+                <!-- Card 1 -->
+                <div class="hover-card-grow bg-white/85 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md text-center flex flex-col items-center">
+                    <div class="apple-squircle apple-bg-red mb-5 shadow-lg">
+                        <i class="bi bi-building"></i>
+                    </div>
+                    <div class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-slate-900 mb-1">+{{ stats.total_locales }}</div>
+                    <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Locales Registrados</div>
+                </div>
+                <!-- Card 2 -->
+                <div class="hover-card-grow bg-white/85 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md text-center flex flex-col items-center">
+                    <div class="apple-squircle apple-bg-blue mb-5 shadow-lg">
+                        <i class="bi bi-patch-check"></i>
+                    </div>
+                    <div class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-slate-900 mb-1">+{{ stats.total_inspecciones }}</div>
+                    <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Inspecciones Realizadas</div>
+                </div>
+                <!-- Card 3 -->
+                <div class="hover-card-grow bg-white/85 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md text-center flex flex-col items-center">
+                    <div class="apple-squircle apple-bg-gold mb-5 shadow-lg">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-slate-900 mb-1">24/7</div>
+                    <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Acceso al Portal</div>
+                </div>
+                <!-- Card 4 -->
+                <div class="hover-card-grow bg-white/85 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md text-center flex flex-col items-center">
+                    <div class="apple-squircle apple-bg-purple mb-5 shadow-lg">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                    <div class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-slate-900 mb-1">100%</div>
+                    <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Transparencia Digital</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. HOW IT WORKS (Apple Deep Dark Obsidian) -->
+    <section id="proceso" class="py-32 bg-obsidian relative overflow-hidden">
+        <!-- Ambient Glowing Blobs for Dark Mode -->
+        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-red-500/10 rounded-full blur-3xl blob-animate pointer-events-none"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl blob-animate pointer-events-none" style="animation-delay: -4s;"></div>
 
         <div class="max-w-7xl mx-auto px-6 relative z-10">
-            <div class="text-center mb-20 reveal">
-                <span class="text-emerald-400 font-bold text-xs uppercase tracking-widest">Flujo Digital</span>
-                <h2 class="text-4xl md:text-5xl font-black mt-2">Regularice su Negocio en 4 Pasos</h2>
-                <p class="text-slate-400 mt-4 max-w-2xl mx-auto">Hemos simplificado el proceso para que pueda hacerlo casi todo desde su hogar.</p>
+            <div class="max-w-3xl mb-20 reveal">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 text-red-400 text-xs font-black uppercase tracking-wider mb-6 border border-white/10 backdrop-blur-md shadow-sm">
+                    <i class="bi bi-arrow-right-circle-fill"></i> Proceso Paso a Paso
+                </div>
+                <h2 class="text-4xl md:text-6xl font-black text-white tracking-tighter mb-6 leading-none">
+                    Simplificamos <br> <span class="text-gradient-animate">su Trámite</span>
+                </h2>
+                <p class="text-xl text-slate-400 font-semibold">El camino digital hacia la <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-orange-400 font-black">regularización</span> de su establecimiento.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-                <!-- Paso 1 -->
-                <div class="relative group reveal">
-                    <div class="w-20 h-20 bg-slate-800 rounded-2xl flex items-center justify-center text-3xl border border-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-500 transition-all duration-300 shadow-xl mx-auto md:mx-0 mb-6">
-                        <i class="bi bi-person-badge"></i>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Step 1 -->
+                <div class="reveal hover-card-grow bg-white/5 backdrop-blur-md p-6 sm:p-10 rounded-3xl sm:rounded-[2.5rem] border border-white/10 shadow-2xl relative overflow-hidden" style="transition-delay: 0.1s">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-full blur-xl pointer-events-none"></div>
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="apple-squircle apple-bg-red">
+                            <i class="bi bi-person-plus-fill"></i>
+                        </div>
+                        <div class="text-6xl font-black text-white/10">01</div>
                     </div>
-                    <h3 class="text-xl font-bold mb-2">1. Registro</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Acérquese a ventanilla para crear su cuenta de usuario y registrar sus locales en el sistema.</p>
+                    <h3 class="text-2xl font-black text-white mb-4 tracking-tight">Registro Inicial</h3>
+                    <p class="text-slate-400 leading-relaxed font-semibold text-sm">Cree su perfil y registre sus establecimientos en el portal digital. Ingrese sus datos de catastro al instante.</p>
+                </div>
+                <!-- Step 2 -->
+                <div class="reveal hover-card-grow bg-white/5 backdrop-blur-md p-6 sm:p-10 rounded-3xl sm:rounded-[2.5rem] border border-white/10 shadow-2xl relative overflow-hidden" style="transition-delay: 0.2s">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-xl pointer-events-none"></div>
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="apple-squircle apple-bg-blue">
+                            <i class="bi bi-calendar-event-fill"></i>
+                        </div>
+                        <div class="text-6xl font-black text-white/10">02</div>
+                    </div>
+                    <h3 class="text-2xl font-black text-white mb-4 tracking-tight">Agenda Digital</h3>
+                    <p class="text-slate-400 leading-relaxed font-semibold text-sm">Elija el día y la jornada (mañana o tarde) que mejor se adapte a sus tiempos. La cita se confirmará según la ruta del inspector.</p>
+                </div>
+                <!-- Step 3 -->
+                <div class="reveal hover-card-grow bg-white/5 backdrop-blur-md p-6 sm:p-10 rounded-3xl sm:rounded-[2.5rem] border border-white/10 shadow-2xl relative overflow-hidden" style="transition-delay: 0.3s">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-xl pointer-events-none"></div>
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="apple-squircle apple-bg-purple">
+                            <i class="bi bi-shield-fill-check"></i>
+                        </div>
+                        <div class="text-6xl font-black text-white/10">03</div>
+                    </div>
+                    <h3 class="text-2xl font-black text-white mb-4 tracking-tight">Inspección y Permiso</h3>
+                    <p class="text-slate-400 leading-relaxed font-semibold text-sm">Nuestros técnicos verificarán los extintores y señaléticas en sitio. Al aprobar, su certificado anual estará disponible de inmediato.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. TARIFARIO OFICIAL -->
+    <section id="tarifario" class="py-32 px-6 bg-gradient-to-b from-white to-slate-50 relative overflow-hidden">
+        <div class="absolute top-0 left-0 -ml-20 w-80 h-80 bg-red-500 opacity-[0.02] rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 right-0 -mr-20 w-80 h-80 bg-red-500 opacity-[0.02] rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="text-center max-w-3xl mx-auto mb-16 reveal flex flex-col items-center">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-black uppercase tracking-wider mb-6 border border-red-100/50">
+                    <i class="bi bi-tag-fill"></i> Valores Oficiales
+                </div>
+                <div class="hover-card-grow inline-flex items-center justify-center mb-6">
+                    <div class="apple-squircle apple-bg-gold shadow-xl">
+                        <i class="bi bi-receipt-cutoff text-3xl"></i>
+                    </div>
                 </div>
                 
-                <!-- Paso 2 -->
-                <div class="relative group reveal" style="transition-delay: 100ms;">
-                    <div class="hidden md:block absolute top-10 -left-1/2 w-full h-0.5 bg-slate-800 -z-10"></div> <!-- Línea conectora -->
-                    <div class="w-20 h-20 bg-slate-800 rounded-2xl flex items-center justify-center text-3xl border border-slate-700 group-hover:bg-amber-500 group-hover:text-white group-hover:border-amber-400 transition-all duration-300 shadow-xl mx-auto md:mx-0 mb-6">
-                        <i class="bi bi-calendar-event"></i>
-                    </div>
-                    <h3 class="text-xl font-bold mb-2">2. Agendamiento</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Ingrese al portal web. Elija el día y la jornada (mañana/tarde) para recibir la inspección técnica.</p>
-                </div>
-
-                <!-- Paso 3 -->
-                <div class="relative group reveal" style="transition-delay: 200ms;">
-                    <div class="hidden md:block absolute top-10 -left-1/2 w-full h-0.5 bg-slate-800 -z-10"></div>
-                    <div class="w-20 h-20 bg-slate-800 rounded-2xl flex items-center justify-center text-3xl border border-slate-700 group-hover:bg-red-600 group-hover:text-white group-hover:border-red-500 transition-all duration-300 shadow-xl mx-auto md:mx-0 mb-6">
-                        <i class="bi bi-clipboard-check"></i>
-                    </div>
-                    <h3 class="text-xl font-bold mb-2">3. Inspección</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Reciba al inspector. Él verificará el cumplimiento de normas y aprobará el trámite en el sistema.</p>
-                </div>
-
-                <!-- Paso 4 -->
-                <div class="relative group reveal" style="transition-delay: 300ms;">
-                    <div class="hidden md:block absolute top-10 -left-1/2 w-full h-0.5 bg-slate-800 -z-10"></div>
-                    <div class="w-20 h-20 bg-slate-800 rounded-2xl flex items-center justify-center text-3xl border border-slate-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-500 transition-all duration-300 shadow-xl mx-auto md:mx-0 mb-6">
-                        <i class="bi bi-cash-coin"></i>
-                    </div>
-                    <h3 class="text-xl font-bold mb-2">4. Pago</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Con la inspección aprobada, acuda a Recaudación para pagar la tasa y obtener su permiso.</p>
-                </div>
+                <h2 class="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter mb-4">
+                    Tarifario de <span class="text-gradient-animate">Prevención</span> de Incendios
+                </h2>
+                <p class="text-slate-500 font-semibold leading-relaxed">Consulte de manera transparente el valor legal de las tasas de inspección vigentes en el Cuerpo de Bomberos de Tulcán.</p>
             </div>
-        </div>
-    </div>
-
-    <!-- 4. DOCUMENTACIÓN (Cards Grandes) -->
-    <div class="py-24 px-6 bg-slate-50">
-        <div class="max-w-5xl mx-auto">
-            <div class="text-center mb-16 reveal">
-                <h2 class="text-3xl font-bold text-slate-900">Centro de Documentación</h2>
-                <p class="text-slate-500 mt-2">Descargue la normativa oficial antes de su inspección.</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <a href="{% url 'ver_tasas_impuestos' %}" target="_blank" class="group bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl transition-all hover:-translate-y-2 border border-slate-100 flex items-center gap-6 reveal">
-                    <div class="w-20 h-20 bg-red-50 text-brand-red rounded-2xl flex items-center justify-center text-4xl shadow-inner group-hover:scale-110 transition-transform">
-                        <i class="bi bi-currency-dollar"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-2xl font-bold text-slate-800 group-hover:text-brand-red transition-colors">Tarifario </h4>
-                        <p class="text-slate-500 mt-1 text-sm">Tabla de valores oficiales por tipo de negocio.</p>
-                        <span class="text-xs font-bold text-brand-red mt-3 inline-block underline">Ver Documento</span>
-                    </div>
-                </a>
-
-                <a href="{% url 'ver_guia_requisitos' %}" target="_blank" class="group bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl transition-all hover:-translate-y-2 border border-slate-100 flex items-center gap-6 reveal" style="transition-delay: 100ms;">
-                    <div class="w-20 h-20 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-4xl shadow-inner group-hover:scale-110 transition-transform">
-                        <i class="bi bi-list-check"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-2xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors">Guía de Requisitos</h4>
-                        <p class="text-slate-500 mt-1 text-sm">Lista de verificación técnica obligatoria.</p>
-                        <span class="text-xs font-bold text-blue-600 mt-3 inline-block underline">Ver Documento</span>
-                    </div>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- 5. PREGUNTAS FRECUENTES (Acordeón) -->
-    <div class="py-20 px-6 bg-white">
-        <div class="max-w-3xl mx-auto">
-            <h2 class="text-3xl font-bold text-slate-900 mb-10 text-center reveal">Preguntas Frecuentes</h2>
             
-            <div class="space-y-4 reveal">
-                <!-- Item 1 -->
-                <details class="group bg-slate-50 rounded-2xl border border-slate-200 open:bg-white open:shadow-lg open:border-slate-100 transition-all duration-300">
-                    <summary class="flex items-center justify-between p-6 cursor-pointer list-none font-bold text-slate-700 group-open:text-brand-red">
-                        <span>¿Qué hago si mi local es reprobado?</span>
-                        <span class="transition-transform group-open:rotate-180"><i class="bi bi-chevron-down"></i></span>
-                    </summary>
-                    <div class="px-6 pb-6 text-sm text-slate-600 leading-relaxed">
-                        El inspector le dejará una hoja de observaciones. Debe corregir los puntos señalados (ej: recargar extintor, colocar señalética) y solicitar una nueva inspección ("Reinspección") a través de este portal una vez subsanado.
-                    </div>
-                </details>
+            <!-- Barra de Búsqueda de Tarifas -->
+            <div class="max-w-2xl mx-auto mb-20 reveal">
+                <div class="relative flex items-center bg-white/90 backdrop-blur-md border border-slate-200 rounded-2xl shadow-md transition-all duration-300 focus-within:border-red-500 focus-within:ring-4 focus-within:ring-red-500/10 px-5 py-4">
+                    <i class="bi bi-search text-red-500 text-xl mr-4 transition-transform duration-300 group-focus-within:scale-110"></i>
+                    <input type="text" id="searchTasa" oninput="debouncedFilter()" placeholder="Buscar su actividad comercial (ej: restaurante, hotel, bodega, taller)..." class="w-full bg-transparent border-none outline-none focus:ring-0 focus:outline-none font-bold text-slate-800 placeholder-slate-400 text-base leading-none">
+                    <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">
+                        <i class="bi bi-keyboard-fill text-[11px]"></i> Buscar
+                    </span>
+                </div>
+            </div>
 
-                <!-- Item 2 -->
-                <details class="group bg-slate-50 rounded-2xl border border-slate-200 open:bg-white open:shadow-lg open:border-slate-100 transition-all duration-300">
-                    <summary class="flex items-center justify-between p-6 cursor-pointer list-none font-bold text-slate-700 group-open:text-brand-red">
-                        <span>¿Puedo pagar el permiso en línea?</span>
-                        <span class="transition-transform group-open:rotate-180"><i class="bi bi-chevron-down"></i></span>
-                    </summary>
-                    <div class="px-6 pb-6 text-sm text-slate-600 leading-relaxed">
-                        Actualmente no. El sistema digitaliza el proceso de agendamiento e inspección. El pago final se realiza presencialmente en la Unidad de Recaudación con el informe aprobado.
+            <!-- Tabla de Tasas-->
+            <div class="bg-white border border-slate-200 rounded-[2.5rem] shadow-apple overflow-hidden max-w-4xl mx-auto reveal mt-8">
+                <!-- Vista de Escritorio -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="tasasTable">
+                        <thead>
+                            <tr class="bg-slate-900 text-white">
+                                <th class="px-4 sm:px-8 py-4 sm:py-5 text-xs font-black uppercase tracking-wider">Establecimiento</th>
+                                <th class="px-4 sm:px-8 py-4 sm:py-5 text-xs font-black uppercase tracking-wider">Detalle del Servicio</th>
+                                <th class="px-4 sm:px-8 py-4 sm:py-5 text-xs font-black uppercase tracking-wider text-right">Tasa Oficial</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700 font-semibold">
+                            {% for tasa in tasas %}
+                            <tr class="tasa-row hover:bg-slate-50/50 transition-colors">
+                                <td class="px-4 sm:px-8 py-4 sm:py-5 text-slate-900 font-bold whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-black uppercase tracking-wider">
+                                        {{ tasa.tipo.nombre }}
+                                    </span>
+                                </td>
+                                <td class="px-4 sm:px-8 py-4 sm:py-5 text-slate-500 text-sm">
+                                    {{ tasa.descripcion }}
+                                </td>
+                                <td class="px-4 sm:px-8 py-4 sm:py-5 text-right font-black text-slate-900 text-lg">
+                                    ${{ tasa.valor }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="px-4 sm:px-8 py-12 text-center text-slate-400 font-semibold">
+                                    <i class="bi bi-info-circle text-2xl mb-2 block text-slate-300"></i>
+                                    No se han configurado tarifas vigentes aún.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Vista de Móviles  -->
+                <div class="block md:hidden divide-y divide-slate-100 bg-white" id="tasasCardsContainer">
+                    {% for tasa in tasas %}
+                    <div class="tasa-card-row p-6 flex flex-col gap-3 hover:bg-slate-50/50 transition-colors">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-black uppercase tracking-wider">
+                                {{ tasa.tipo.nombre }}
+                            </span>
+                            <span class="font-black text-slate-900 text-lg">
+                                ${{ tasa.valor }}
+                            </span>
+                        </div>
+                        <p class="text-slate-500 font-semibold text-sm">
+                            {{ tasa.descripcion }}
+                        </p>
                     </div>
-                </details>
-                
-                <!-- Item 3 -->
-                <details class="group bg-slate-50 rounded-2xl border border-slate-200 open:bg-white open:shadow-lg open:border-slate-100 transition-all duration-300">
-                    <summary class="flex items-center justify-between p-6 cursor-pointer list-none font-bold text-slate-700 group-open:text-brand-red">
-                        <span>¿Cuánto tiempo demora la inspección?</span>
-                        <span class="transition-transform group-open:rotate-180"><i class="bi bi-chevron-down"></i></span>
-                    </summary>
-                    <div class="px-6 pb-6 text-sm text-slate-600 leading-relaxed">
-                        Depende del tamaño del local. Un comercio pequeño toma aprox. 15-20 minutos. Una industria puede tomar más de una hora. Se recomienda estar presente 10 minutos antes de la hora agendada.
+                    {% empty %}
+                    <div class="p-8 text-center text-slate-400 font-semibold">
+                        <i class="bi bi-info-circle text-2xl mb-2 block text-slate-300"></i>
+                        No se han configurado tarifas vigentes aún.
                     </div>
-                </details>
+                    {% endfor %}
+                </div>
+
+                <!-- Controles de paginación -->
+                <div id="tasaPagination" class="px-4 sm:px-8 py-4 sm:py-5 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between flex-wrap gap-4">
+                    <div class="text-xs font-bold text-slate-400 uppercase tracking-wider" id="tasaPaginationInfo">
+                        Mostrando 0-0 de 0 tasas
+                    </div>
+                    <div class="flex items-center gap-1.5" id="tasaPaginationBtns">
+                        <!-- Los botones se generarán dinámicamente -->
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- 6. MAPA Y CONTACTO (FOOTER GRANDE) -->
-    <div class="bg-slate-900 text-white py-20 border-t border-slate-800">
-        <div class="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row gap-16">
+    <!-- 5. Institucional -->
+    <section class="py-32 bg-slate-50 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+            <div class="reveal">
+                <h6 class="text-red-600 font-black text-xs uppercase tracking-widest mb-4">Nuestra Misión</h6>
+                <h2 class="text-4xl md:text-5xl font-black text-slate-900 mb-8 tracking-tighter leading-none">Abnegación y Disciplina al Servicio de <span class="text-gradient-animate">Tulcán</span></h2>
+                <p class="text-lg text-slate-500 leading-relaxed mb-8 font-medium">
+                    La Unidad de Prevención de Incendios del Cuerpo de Bomberos de Tulcán trabaja permanentemente para garantizar que locales comerciales, industriales y viviendas cumplan con los estándares internacionales de seguridad humana.
+                </p>
+                <ul class="space-y-4">
+                    <li class="flex items-center gap-3 text-slate-700 font-bold">
+                        <i class="bi bi-check-circle-fill text-red-600"></i> Verificación Técnica Especializada
+                    </li>
+                    <li class="flex items-center gap-3 text-slate-700 font-bold">
+                        <i class="bi bi-check-circle-fill text-red-600"></i> Asesoría en Sistemas de Extinción
+                    </li>
+                    <li class="flex items-center gap-3 text-slate-700 font-bold">
+                        <i class="bi bi-check-circle-fill text-red-600"></i> Capacitación Integral en Emergencias
+                    </li>
+                </ul>
+            </div>
+            <div class="relative reveal" style="transition-delay: 0.2s">
+                <div class="aspect-square rounded-[3rem] overflow-hidden shadow-2xl rotate-2">
+                    <img src="{% static 'img/img_2.jpg' %}" alt="CBT Staff" class="w-full h-full object-cover">
+                </div>
+                <div class="absolute -top-10 -right-10 w-40 h-40 bg-red-600 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. FINAL CTA -->
+    <section class="py-20 px-6 bg-white">
+        <div class="max-w-7xl mx-auto rounded-3xl sm:rounded-[3rem] p-6 sm:p-12 md:p-24 text-center relative overflow-hidden shadow-2xl border border-slate-900/10" style="background-color: #020617;">
+            <div class="absolute inset-0 pointer-events-none" style="background-image: url('{% static 'img/img_3.jpg' %}'); background-size: cover; background-position: center; filter: grayscale(1); opacity: 0.08; z-index: 1;"></div>
+            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle, rgba(15, 23, 42, 0.95) 0%, rgba(2, 6, 17, 0.9) 60%, rgba(0, 0, 0, 0.95) 100%); z-index: 2;"></div>
             
-            <!-- Info -->
-            <div class="lg:w-1/3 space-y-8">
-                <div class="flex items-center gap-4">
-                    <div class="bg-white p-2 rounded-xl">
-                        <img src="{% static 'img/logo_cbt.png' %}" alt="Logo" class="w-12 h-auto">
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-xl">Contáctenos</h3>
-                        <p class="text-slate-400 text-sm">Estamos para servirle.</p>
-                    </div>
-                </div>
-                
-                <div class="space-y-4 text-sm text-slate-300">
-                    <p class="flex items-center gap-3"><i class="bi bi-geo-alt text-brand-red text-xl"></i> Av. Manabi y Rafael Carvajal, Tulcán</p>
-                    <p class="flex items-center gap-3"><i class="bi bi-telephone text-brand-red text-xl"></i> 593 062982 000</p>
-                    <p class="flex items-center gap-3"><i class="bi bi-envelope text-brand-red text-xl"></i> info@cbt.gob.ec</p>
-                </div>
-                
-                <div class="pt-6 border-t border-slate-800">
-                    <p class="text-xs text-slate-500 uppercase font-bold mb-3">Emergencias</p>
-                    <div class="text-4xl font-black tracking-tighter">9-1-1</div>
-                </div>
-            </div>
-
-            <!-- Mapa Real (Actualizado) -->
-            <div class="lg:w-2/3 h-80 bg-slate-800 rounded-3xl overflow-hidden shadow-2xl border border-slate-700 relative group">
-                <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d705.2341611146479!2d-77.70764787945123!3d0.8231937593926244!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8e2968db98eab7bd%3A0x74c4889b338e5527!2sCanton%20Fire%20Department%20Tulcan!5e0!3m2!1sen!2sec!4v1764730436977!5m2!1sen!2sec" 
-                        width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" 
-                        class="grayscale hover:grayscale-0 transition-all duration-700 opacity-80 hover:opacity-100"></iframe>
-                
-                <div class="absolute bottom-4 right-4 bg-brand-red px-4 py-2 rounded-xl text-xs font-bold shadow-lg pointer-events-none">
-                    Estación Central
-                </div>
+            <div class="relative max-w-3xl mx-auto" style="z-index: 10;">
+                <h2 class="text-4xl md:text-5xl lg:text-6xl font-black text-white mb-8 tracking-tighter leading-tight" style="text-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);">
+                    ¿Listo para <span class="text-gradient-animate">regularizar</span> <br class="hidden sm:inline"> su establecimiento?
+                </h2>
+                <p class="text-slate-300 font-semibold mb-10 max-w-xl mx-auto text-base sm:text-lg" style="text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);">
+                    Acceda al portal ahora mismo y realice todo su proceso en línea de manera ágil y segura.
+                </p>
+                <a href="{% url 'login' %}" class="btn-premium-red relative inline-flex items-center justify-center px-12 py-6 rounded-2xl font-black text-xl text-white shadow-2xl transition-all duration-300 hover:-translate-y-1 active:scale-95 overflow-hidden group">
+                    <span class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    <span class="relative z-10 flex items-center gap-2">
+                        <i class="bi bi-box-arrow-in-right text-2xl"></i> Acceder al Portal Ciudadano
+                    </span>
+                </a>
             </div>
         </div>
-    </div>
+    </section>
 
 </div>
 
-<!-- SCRIPT PARA SMOOTH SCROLL Y ANIMACIONES -->
 <script>
-    // 1. Scroll Suave para enlaces internos
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            e.preventDefault();
-            // CRÍTICO: Evita que el evento suba al listener global en base.html y dispare el loader
-            e.stopPropagation();
-            
-            const targetId = this.getAttribute('href');
-            if (targetId === '#') return;
-            const targetElement = document.querySelector(targetId);
-            if (targetElement) {
-                targetElement.scrollIntoView({ behavior: 'smooth' });
-            }
-        });
+    // ── Debounce para búsqueda de tarifas ──────────────────
+    let _debounceTimer;
+    function debouncedFilter() {
+        clearTimeout(_debounceTimer);
+        _debounceTimer = setTimeout(filterTasas, 200);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const reveals = document.querySelectorAll('.reveal');
+        
+        setTimeout(() => {
+            reveals.forEach(el => el.classList.add('active'));
+        }, 1200);
+
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.05,
+                rootMargin: '0px 0px -40px 0px'
+            });
+            reveals.forEach(el => observer.observe(el));
+        } else {
+
+            reveals.forEach(el => el.classList.add('active'));
+        }
     });
 
-    // 2. Animación de aparición al hacer scroll
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('active');
+    let currentPage = 1;
+    const itemsPerPage = 5;
+
+    function initPagination() {
+        currentPage = 1;
+        updatePagination();
+    }
+
+    function updatePagination() {
+        const table = document.getElementById('tasasTable');
+        const cardsContainer = document.getElementById('tasasCardsContainer');
+        if (!table && !cardsContainer) return;
+
+        const trs = table ? Array.from(table.getElementsByClassName('tasa-row')) : [];
+        const cards = cardsContainer ? Array.from(cardsContainer.getElementsByClassName('tasa-card-row')) : [];
+        
+        const input = document.getElementById('searchTasa');
+        const filter = input ? input.value.toLowerCase() : "";
+
+
+        const matchingRows = trs.filter(tr => {
+            const text = tr.textContent.toLowerCase();
+            return text.includes(filter);
+        });
+
+      
+        const matchingCards = cards.filter(card => {
+            const text = card.textContent.toLowerCase();
+            return text.includes(filter);
+        });
+
+        const totalItems = Math.max(matchingRows.length, matchingCards.length);
+        const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+
+        if (currentPage < 1) currentPage = 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+
+   
+        trs.forEach(tr => tr.style.display = "none");
+        matchingRows.forEach((tr, index) => {
+            if (index >= startIndex && index < endIndex) {
+                tr.style.display = "";
             }
         });
-    }, { threshold: 0.1 });
 
-    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+     
+        cards.forEach(card => card.style.display = "none");
+        matchingCards.forEach((card, index) => {
+            if (index >= startIndex && index < endIndex) {
+                card.style.display = "";
+            }
+        });
+
+
+        const infoEl = document.getElementById('tasaPaginationInfo');
+        const displayStart = totalItems === 0 ? 0 : startIndex + 1;
+        const displayEnd = Math.min(endIndex, totalItems);
+        if (infoEl) {
+            if (totalItems === 0) {
+                infoEl.textContent = "Sin resultados";
+            } else {
+                infoEl.textContent = `Mostrando ${displayStart}-${displayEnd} de ${totalItems} tasas`;
+            }
+        }
+
+
+        const btnsContainer = document.getElementById('tasaPaginationBtns');
+        const paginationContainer = document.getElementById('tasaPagination');
+        if (!btnsContainer || !paginationContainer) return;
+
+        btnsContainer.innerHTML = "";
+
+        if (totalPages <= 1) {
+            paginationContainer.classList.add('hidden');
+            return;
+        } else {
+            paginationContainer.classList.remove('hidden');
+        }
+
+    
+        const prevBtn = document.createElement('button');
+        prevBtn.className = `p-2 rounded-xl border flex items-center justify-center transition-all ${currentPage === 1 ? 'border-slate-100 text-slate-300 cursor-not-allowed' : 'border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95'}`;
+        prevBtn.innerHTML = `<i class="bi bi-chevron-left text-xs font-black"></i>`;
+        prevBtn.disabled = (currentPage === 1);
+        prevBtn.onclick = () => {
+            if (currentPage > 1) {
+                currentPage--;
+                updatePagination();
+            }
+        };
+        btnsContainer.appendChild(prevBtn);
+
+  
+        for (let i = 1; i <= totalPages; i++) {
+            const pageBtn = document.createElement('button');
+            pageBtn.className = `w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs transition-all ${currentPage === i ? 'bg-red-600 text-white shadow-md shadow-red-500/20 scale-105' : 'bg-transparent text-slate-600 hover:bg-slate-100 active:scale-95'}`;
+            pageBtn.textContent = i;
+            pageBtn.onclick = () => {
+                currentPage = i;
+                updatePagination();
+            };
+            btnsContainer.appendChild(pageBtn);
+        }
+
+        const nextBtn = document.createElement('button');
+        nextBtn.className = `p-2 rounded-xl border flex items-center justify-center transition-all ${currentPage === totalPages ? 'border-slate-100 text-slate-300 cursor-not-allowed' : 'border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95'}`;
+        nextBtn.innerHTML = `<i class="bi bi-chevron-right text-xs font-black"></i>`;
+        nextBtn.disabled = (currentPage === totalPages);
+        nextBtn.onclick = () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                updatePagination();
+            }
+        };
+        btnsContainer.appendChild(nextBtn);
+    }
+
+    function filterTasas() {
+        currentPage = 1;
+        updatePagination();
+    }
+
+  
+    document.addEventListener('DOMContentLoaded', () => {
+        initPagination();
+    });
 </script>
-
 {% endblock %}

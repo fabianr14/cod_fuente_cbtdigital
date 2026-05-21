@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base_staff.html' %}
 {% block title %}Gestión Agenda - CBT{% endblock %}
 
 {% block content %}
@@ -131,7 +131,7 @@
                             {% for codigo, nombre in zonas_rurales %}
                             <label class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer group">
                                 <input type="checkbox" name="zonas" value="{{ codigo }}" class="check-rural rounded border-slate-300 text-brand-red focus:ring-brand-red w-4 h-4 cursor-pointer">
-                                <span class="text-sm text-slate-600 group-hover:text-slate-900">{{ nombre|slice:"7:" }}</span>
+                                <span class="text-sm text-slate-600 group-hover:text-slate-900">{{ nombre }}</span>
                             </label>
                             {% endfor %}
                         </div>

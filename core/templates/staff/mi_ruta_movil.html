@@ -1,0 +1,555 @@
+{% extends 'base_staff.html' %}
+{% load static l10n %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/leaflet.1.9.4.min.css' %}">
+<style>
+    #mapa-ruta-movil {
+        background: #0f172a !important;
+    }
+    .leaflet-bar {
+        border: none !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+    }
+    .leaflet-bar a {
+        background-color: #1e293b !important;
+        color: #f8fafc !important;
+        border-color: #334155 !important;
+    }
+    .leaflet-bar a:hover {
+        background-color: #334155 !important;
+    }
+</style>
+{% endblock %}
+
+{% block title %}Mi Ruta del Día - CBT Digital{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-900 pb-20 relative">
+    
+    <!-- NOTIFICACIÓN FLOTANTE OFFLINE PREMIUM -->
+    <div id="offline-toast" class="hidden fixed bottom-6 left-4 right-4 z-50 bg-amber-500 text-slate-950 p-4 rounded-2xl shadow-2xl flex items-center gap-3 border border-amber-400/30 animate-bounce">
+        <div class="w-10 h-10 rounded-xl bg-slate-950/10 flex items-center justify-center text-xl shrink-0">
+            <i class="bi bi-cloud-slash-fill"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+            <h5 class="text-xs font-black uppercase tracking-wider">Modo Offline Activo</h5>
+            <p class="text-[10px] font-bold opacity-80 leading-snug">Señal de red ausente. Sus reportes y geolocalizaciones se guardarán localmente.</p>
+        </div>
+    </div>
+
+    <!-- Header Móvil -->
+    <div class="bg-slate-800 border-b border-slate-700 p-6 sticky top-0 z-40">
+        <div class="flex items-center justify-between mb-2">
+            <h1 class="text-xl font-black text-white">Mi Ruta del Día</h1>
+            <div id="connection-status" class="flex items-center gap-2 px-3 py-1 bg-green-500/20 rounded-full border border-green-500/30 transition-all duration-300">
+                <div id="status-pulse" class="w-2 h-2 bg-green-500 rounded-full animate-pulse transition-all duration-300"></div>
+                <span id="status-text" class="text-[10px] font-black text-green-400 uppercase tracking-wider transition-all duration-300">Online</span>
+            </div>
+        </div>
+        <p class="text-xs text-slate-400 font-bold uppercase tracking-widest">{{ hoy|date:"l, d F" }}</p>
+    </div>
+
+    <!-- MAPA INTERACTIVO DE LA RUTA DIARIA (PREMIUM & TÁCTIL) -->
+    {% if ruta %}
+    <div class="px-4 pt-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl overflow-hidden shadow-2xl relative">
+            <div id="mapa-ruta-movil" class="h-64 w-full z-10"></div>
+            <div class="absolute top-3 right-3 z-20 bg-slate-900/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700/50 flex items-center gap-1.5 shadow-lg">
+                <span class="w-2 h-2 bg-brand-red rounded-full animate-ping"></span>
+                <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest">Mi Ruta Activa</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="p-4 space-y-4">
+        {% for t in ruta %}
+        <div id="turno-card-{{ t.id }}" class="bg-slate-800 rounded-3xl overflow-hidden border border-slate-700 shadow-xl transition-all active:scale-[0.98]">
+            <div class="p-6 border-b border-slate-700/50 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-brand-red/20 rounded-xl flex items-center justify-center text-brand-red font-black">
+                        {{ t.posicion }}
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-black text-white leading-tight">{{ t.establecimiento.nombre_comercial }}</h2>
+                        <p class="text-xs text-slate-400 font-medium">{{ t.establecimiento.parroquia }}</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="px-3 py-1 rounded-lg {% if t.bloque == 'MANANA' %}bg-blue-500/10 text-blue-400 border border-blue-500/20{% else %}bg-orange-500/10 text-orange-400 border border-orange-500/20{% endif %} text-[10px] font-black uppercase">
+                        {{ t.get_bloque_display }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="flex items-start gap-3">
+                    <i class="bi bi-geo-alt text-brand-red text-lg"></i>
+                    <p class="text-sm text-slate-300 font-medium">{{ t.establecimiento.direccion }}</p>
+                </div>
+                
+                <!-- Contenedor del Último Estado -->
+                <div id="estado-container-{{ t.id }}" class="{% if not t.ultimo_evento %}hidden{% endif %} bg-slate-900/50 rounded-2xl p-4 border border-slate-700">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-[10px] text-slate-500 font-black uppercase mb-1">Último Estado</p>
+                            <p id="estado-txt-{{ t.id }}" class="text-sm font-bold text-white">
+                                {% if t.ultimo_evento %}{{ t.ultimo_evento.get_tipo_evento_display }}{% endif %}
+                            </p>
+                            <p id="estado-time-{{ t.id }}" class="text-[10px] text-slate-500 mt-1">
+                                {% if t.ultimo_evento %}{{ t.ultimo_evento.fecha_evento|date:"H:i" }}{% endif %}
+                            </p>
+                        </div>
+                        <div id="sync-badge-{{ t.id }}" class="hidden px-2 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md text-[9px] font-black uppercase tracking-wider flex items-center gap-1">
+                            <i class="bi bi-cloud-slash"></i> Offline
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTONES DE ACCIÓN MÓVIL -->
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                    <button onclick="registrarEvento({{ t.id }}, 'DESPACHO')" 
+                            class="flex flex-col items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-white p-4 rounded-2xl transition-all border border-slate-600 active:bg-brand-red">
+                        <i class="bi bi-truck text-xl"></i>
+                        <span class="text-[10px] font-black uppercase">En Camino</span>
+                    </button>
+                    <button onclick="registrarEvento({{ t.id }}, 'ARRIBO')"
+                            class="flex flex-col items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-white p-4 rounded-2xl transition-all border border-slate-600 active:bg-green-600">
+                        <i class="bi bi-geo-fill text-xl"></i>
+                        <span class="text-[10px] font-black uppercase">Llegué</span>
+                    </button>
+                </div>
+                
+                <button onclick="registrarEvento({{ t.id }}, 'INICIO', '{% url 'inspeccionar_movil' t.id %}')" 
+                   class="w-full flex items-center justify-center gap-2 bg-brand-red text-white py-4 rounded-2xl font-black text-sm shadow-lg shadow-brand-red/20">
+                    <i class="bi bi-file-earmark-text"></i> INICIAR INSPECCIÓN
+                </button>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-20 px-6">
+            <div class="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="bi bi-shield-check text-4xl text-slate-600"></i>
+            </div>
+            <h3 class="text-xl font-black text-white">Sin ruta asignada</h3>
+            <p class="text-slate-500 mt-2">No tienes inspecciones confirmadas para hoy en tu cuenta.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- SCRIPTS DE TRACKING Y OFFLINE -->
+<script>
+    // Diccionario de tipos de evento para el DOM
+    const NOMBRES_EVENTO = {
+        'DESPACHO': 'Inspector en Camino (En Ruta)',
+        'ARRIBO': 'Inspector en el Sitio',
+        'INICIO': 'Inicio de Inspección Técnica'
+    };
+
+    // Actualizar dinámicamente la UI de red
+    function actualizarUIRed() {
+        const statusDiv = document.getElementById('connection-status');
+        const statusPulse = document.getElementById('status-pulse');
+        const statusText = document.getElementById('status-text');
+        const offlineToast = document.getElementById('offline-toast');
+
+        if (navigator.onLine) {
+            // Online
+            statusDiv.className = "flex items-center gap-2 px-3 py-1 bg-green-500/20 rounded-full border border-green-500/30 transition-all duration-300";
+            statusPulse.className = "w-2 h-2 bg-green-500 rounded-full animate-pulse transition-all duration-300";
+            statusText.innerText = "Online";
+            statusText.className = "text-[10px] font-black text-green-400 uppercase tracking-wider transition-all duration-300";
+            offlineToast.classList.add('hidden');
+
+            // Restablecer el contenido original del toast por si acaso
+            const toastTitle = offlineToast.querySelector('h5');
+            const toastText = offlineToast.querySelector('p');
+            if (toastTitle && toastText) {
+                toastTitle.innerText = "Modo Offline Activo";
+                toastText.innerText = "Señal de red ausente. Sus reportes y geolocalizaciones se guardarán localmente.";
+            }
+            offlineToast.className = "hidden fixed bottom-6 left-4 right-4 z-50 bg-amber-500 text-slate-950 p-4 rounded-2xl shadow-2xl flex items-center gap-3 border border-amber-400/30 animate-bounce";
+            
+            // Intentar sincronizar datos pendientes de inmediato
+            intentarSincronizar();
+            sincronizarInspecciones();
+        } else {
+            // Offline
+            statusDiv.className = "flex items-center gap-2 px-3 py-1 bg-amber-500/20 rounded-full border border-amber-500/30 transition-all duration-300";
+            statusPulse.className = "w-2 h-2 bg-amber-500 rounded-full animate-pulse transition-all duration-300";
+            statusText.innerText = "Offline";
+            statusText.className = "text-[10px] font-black text-amber-400 uppercase tracking-wider transition-all duration-300";
+            offlineToast.classList.remove('hidden');
+        }
+    }
+
+    let ultimaUbicacionPasiva = { lat: null, lon: null };
+    let estaRegistrando = false;
+
+    async function registrarEvento(turnoId, tipo, redirectUrl = null) {
+        if (estaRegistrando) {
+            console.log("Registro en curso, ignorando clic concurrente.");
+            return;
+        }
+
+        // Control de Doble Clic y Re-registro de Estado:
+        // Si el estado solicitado ya está activo en la tarjeta, redirigir de inmediato o ignorar.
+        const currentTxtElement = document.getElementById(`estado-txt-${turnoId}`);
+        const estadoSolicitado = NOMBRES_EVENTO[tipo] || tipo;
+        if (currentTxtElement && currentTxtElement.innerText.trim() === estadoSolicitado) {
+            console.log(`El estado '${tipo}' ya está registrado para el turno ${turnoId}.`);
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
+            }
+            return;
+        }
+
+        estaRegistrando = true;
+
+        try {
+            // 1. Obtener GPS (si es posible)
+            let coords = { lat: null, lon: null };
+            try {
+                const pos = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, { 
+                        enableHighAccuracy: true, 
+                        timeout: 8000 
+                    });
+                });
+                coords.lat = pos.coords.latitude;
+                coords.lon = pos.coords.longitude;
+            } catch (e) {
+                console.warn("GPS activo no disponible, intentando usar última ubicación pasiva.");
+                if (ultimaUbicacionPasiva.lat && ultimaUbicacionPasiva.lon) {
+                    coords.lat = ultimaUbicacionPasiva.lat;
+                    coords.lon = ultimaUbicacionPasiva.lon;
+                    console.log("GPS pasivo recuperado:", coords);
+                } else {
+                    console.warn("No hay ubicación pasiva disponible.");
+                }
+            }
+
+            const evento = {
+                turno: turnoId,
+                tipo_evento: tipo,
+                fecha_evento: new Date().toISOString(),
+                latitud: coords.lat,
+                longitud: coords.lon,
+                metadata: {}
+            };
+
+            // 2. Guardar Localmente
+            guardarLocalmente(evento);
+
+            if (!navigator.onLine) {
+                // Actualizar interfaz dinámica sin conexión (Sin reload)
+                const container = document.getElementById(`estado-container-${turnoId}`);
+                const txt = document.getElementById(`estado-txt-${turnoId}`);
+                const time = document.getElementById(`estado-time-${turnoId}`);
+                const badge = document.getElementById(`sync-badge-${turnoId}`);
+
+                if (container && txt && time) {
+                    txt.innerText = estadoSolicitado;
+                    
+                    // Formatear hora de forma manual
+                    const ahora = new Date();
+                    const horaStr = String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
+                    time.innerText = horaStr;
+                    
+                    container.classList.remove('hidden');
+                    if (badge) badge.classList.remove('hidden');
+                }
+
+                console.log("Acción guardada offline");
+                
+                if (redirectUrl) {
+                    setTimeout(() => { window.location.href = redirectUrl; }, 400);
+                }
+            } else {
+                // 3. Sincronizar de inmediato si está online
+                await intentarSincronizar();
+                
+                // 4. Navegar o Recargar
+                if (redirectUrl) {
+                    window.location.href = redirectUrl;
+                } else {
+                    location.reload();
+                }
+            }
+        } finally {
+            estaRegistrando = false;
+        }
+    }
+
+    function guardarLocalmente(evento) {
+        let cola = JSON.parse(localStorage.getItem('cola_eventos') || '[]');
+        cola.push(evento);
+        localStorage.setItem('cola_eventos', JSON.stringify(cola));
+        console.log("Evento en cola local");
+    }
+
+    async function intentarSincronizar() {
+        if (!navigator.onLine) return;
+
+        let cola = JSON.parse(localStorage.getItem('cola_eventos') || '[]');
+        if (cola.length === 0) return;
+
+        const csrftoken = '{{ csrf_token }}';
+        let errorAutenticacion = false;
+
+        for (let i = 0; i < cola.length; i++) {
+            if (errorAutenticacion) break;
+            try {
+                const response = await fetch('/api/v1/eventos/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify(cola[i])
+                });
+
+                if (response.ok) {
+                    // Ocultar badge de offline si existía para esta cita
+                    const badge = document.getElementById(`sync-badge-${cola[i].turno}`);
+                    if (badge) badge.classList.add('hidden');
+
+                    // Si se subió con éxito, lo sacamos de la cola
+                    cola.splice(i, 1);
+                    i--; // Ajustar índice
+                } else if (response.status === 401 || response.status === 403) {
+                    console.error("Error de autenticación o CSRF expirado (HTTP " + response.status + "). Conservando cola local.");
+                    errorAutenticacion = true;
+                    mostrarBannerSesionExpirada();
+                } else if (response.status >= 400 && response.status < 500) {
+                    // Descartamos evento por error de validación de cliente insalvable
+                    console.warn("Descartando evento por error de cliente insalvable (HTTP " + response.status + ")");
+                    cola.splice(i, 1);
+                    i--;
+                }
+            } catch (error) {
+                console.error("Error sincronizando evento", error);
+                break; // Parar loop si hay fallo de red física
+            }
+        }
+
+        localStorage.setItem('cola_eventos', JSON.stringify(cola));
+    }
+
+    async function sincronizarInspecciones() {
+        if (!navigator.onLine) return;
+
+        let colaIns = JSON.parse(localStorage.getItem('cola_inspecciones') || '[]');
+        if (colaIns.length === 0) return;
+
+        const csrftoken = '{{ csrf_token }}';
+        let errorAutenticacion = false;
+
+        for (let i = 0; i < colaIns.length; i++) {
+            if (errorAutenticacion) break;
+            const ins = colaIns[i];
+            try {
+                if (ins.resultado === 'ausente') {
+                    // Sincronizar ausencia
+                    const response = await fetch(`/turno/ausente/${ins.turno_id}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrftoken
+                        }
+                    });
+                    if (response.ok || response.redirected) {
+                        colaIns.splice(i, 1);
+                        i--;
+                    } else if (response.status === 401 || response.status === 403) {
+                        console.error("Error de autenticación o CSRF expirado en ausencia (HTTP " + response.status + "). Conservando cola local.");
+                        errorAutenticacion = true;
+                        mostrarBannerSesionExpirada();
+                    } else if (response.status >= 400 && response.status < 500) {
+                        console.warn("Descartando reporte de ausencia por error de cliente insalvable (HTTP " + response.status + ")");
+                        colaIns.splice(i, 1);
+                        i--;
+                    }
+                } else {
+                    // Sincronizar reporte aprobado/reprobado con formulario físico
+                    const formData = new URLSearchParams();
+                    formData.append('csrfmiddlewaretoken', csrftoken);
+                    formData.append('resultado', ins.resultado);
+                    formData.append('numero_formulario', ins.numero_formulario);
+                    formData.append('motivo_reprobacion', ins.motivo_reprobacion);
+
+                    const response = await fetch(`/turno/finalizar/${ins.turno_id}/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-CSRFToken': csrftoken
+                        },
+                        body: formData.toString()
+                    });
+
+                    if (response.ok || response.redirected) {
+                        colaIns.splice(i, 1);
+                        i--;
+                    } else if (response.status === 401 || response.status === 403) {
+                        console.error("Error de autenticación o CSRF expirado en reporte (HTTP " + response.status + "). Conservando cola local.");
+                        errorAutenticacion = true;
+                        mostrarBannerSesionExpirada();
+                    } else if (response.status >= 400 && response.status < 500) {
+                        console.warn("Descartando reporte técnico por error de cliente insalvable (HTTP " + response.status + ")");
+                        colaIns.splice(i, 1);
+                        i--;
+                    }
+                }
+            } catch (error) {
+                console.error("Error sincronizando inspección offline", error);
+                break; // Parar loop si hay fallo de red física
+            }
+        }
+
+        localStorage.setItem('cola_inspecciones', JSON.stringify(colaIns));
+    }
+
+    function mostrarBannerSesionExpirada() {
+        const statusDiv = document.getElementById('connection-status');
+        const statusPulse = document.getElementById('status-pulse');
+        const statusText = document.getElementById('status-text');
+        const offlineToast = document.getElementById('offline-toast');
+
+        if (statusDiv && statusPulse && statusText) {
+            statusDiv.className = "flex items-center gap-2 px-3 py-1 bg-red-500/20 rounded-full border border-red-500/30 transition-all duration-300";
+            statusPulse.className = "w-2 h-2 bg-red-500 rounded-full animate-ping transition-all duration-300";
+            statusText.innerText = "Reautenticar";
+            statusText.className = "text-[10px] font-black text-red-400 uppercase tracking-wider transition-all duration-300";
+        }
+
+        if (offlineToast) {
+            const toastTitle = offlineToast.querySelector('h5');
+            const toastText = offlineToast.querySelector('p');
+            if (toastTitle && toastText) {
+                toastTitle.innerText = "Sesión o Token Expirado";
+                toastText.innerHTML = "Se requiere re-autenticar. <strong>Por favor, recargue la página</strong> para iniciar sesión nuevamente y salvar su trabajo.";
+            }
+            offlineToast.className = "fixed bottom-6 left-4 right-4 z-50 bg-red-600 text-white p-4 rounded-2xl shadow-2xl flex items-center gap-3 border border-red-400/30 animate-bounce";
+            offlineToast.classList.remove('hidden');
+        }
+    }
+
+    // Escuchadores de red en vivo
+    window.addEventListener('online', actualizarUIRed);
+    window.addEventListener('offline', actualizarUIRed);
+    
+    // Ejecutar control inicial al cargar la página
+    document.addEventListener('DOMContentLoaded', () => {
+        actualizarUIRed();
+        intentarSincronizar();
+        sincronizarInspecciones();
+
+        // ===== PRECARGA GARANTIZADA PARA OPERACIÓN RURAL OFFLINE =====
+        // Cargamos y guardamos manualmente cada formulario en el caché del SW
+        // usando credenciales de sesión para que se sirvan correctamente offline.
+        if (navigator.onLine && 'caches' in window) {
+            const CACHE_NAME = 'cbt-portal-v6';
+            console.log('🚒 Precargando formularios de inspección para modo rural...');
+            caches.open(CACHE_NAME).then(cache => {
+                const urls = [
+                    {% for t in ruta %}
+                        "{% url 'inspeccionar_movil' t.id %}",
+                    {% endfor %}
+                ];
+                urls.forEach(url => {
+                    fetch(url, { credentials: 'include' })
+                        .then(response => {
+                            if (response.ok) {
+                                // Guardar en caché manualmente con las credenciales correctas
+                                cache.put(url, response.clone());
+                                console.log('✔ Precargado offline:', url);
+                            }
+                        })
+                        .catch(err => console.warn('⚠ No se pudo precargar:', url, err));
+                });
+            });
+        }
+
+        // ===== RENDERIZAR MAPA INTERACTIVO DE RUTA MÓVIL =====
+        const mapaContainer = document.getElementById('mapa-ruta-movil');
+        if (mapaContainer) {
+            try {
+                const map = L.map('mapa-ruta-movil', { zoomControl: false }).setView([0.8123, -77.7171], 15);
+                L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+                // OpenStreetMap Standard colored tiles
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    maxZoom: 19
+                }).addTo(map);
+
+                const bounds = [];
+                {% for t in ruta %}
+                    {% if t.establecimiento.ubicacion %}
+                        (function() {
+                            const lat = {{ t.establecimiento.ubicacion.y|unlocalize }};
+                            const lon = {{ t.establecimiento.ubicacion.x|unlocalize }};
+                            bounds.push([lat, lon]);
+
+                            L.marker([lat, lon], {
+                                icon: L.divIcon({
+                                    className: '',
+                                    html: `<div class="w-7 h-7 rounded-full bg-brand-red border-2 border-white flex items-center justify-center text-white text-xs font-black shadow-lg shadow-red-950/40">{{ t.posicion }}</div>`,
+                                    iconSize: [28, 28],
+                                    iconAnchor: [14, 14]
+                                })
+                            }).addTo(map).bindPopup(`
+                                <div style="font-family:'Inter',sans-serif;color:#1e293b;min-width:150px;padding:2px">
+                                    <p style="font-size:11px;font-weight:900;margin:0 0 3px">#{{ t.posicion }} - {{ t.establecimiento.nombre_comercial|escapejs }}</p>
+                                    <p style="font-size:9px;color:#64748b;margin:0 0 6px">{{ t.establecimiento.direccion|escapejs }}</p>
+                                    <span style="font-size:8px;font-weight:900;background:#fee2e2;color:#991b1b;padding:2.5px 8px;border-radius:20px;text-transform:uppercase">${NOMBRES_EVENTO['{{ t.ultimo_evento.tipo_evento|default:"PENDIENTE" }}'] || 'PENDIENTE'}</span>
+                                </div>
+                            `);
+                        })();
+                    {% endif %}
+                {% endfor %}
+
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [40, 40] });
+                }
+
+                // Ubicación en vivo del inspector con punto azul pulsante
+                let userLocationMarker = null;
+                if (navigator.geolocation) {
+                    navigator.geolocation.watchPosition(pos => {
+                        const uLat = pos.coords.latitude;
+                        const uLon = pos.coords.longitude;
+                        
+                        // Guardar para fallback pasivo en registrarEvento
+                        ultimaUbicacionPasiva.lat = uLat;
+                        ultimaUbicacionPasiva.lon = uLon;
+                        
+                        if (!userLocationMarker) {
+                            userLocationMarker = L.marker([uLat, uLon], {
+                                icon: L.divIcon({
+                                    className: '',
+                                    html: `<div class="relative w-5 h-5 bg-blue-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><div class="absolute inset-0 bg-blue-400 rounded-full animate-ping opacity-75"></div><div class="w-2 h-2 bg-white rounded-full"></div></div>`,
+                                    iconSize: [20, 20],
+                                    iconAnchor: [10, 10]
+                                })
+                            }).addTo(map).bindPopup("<span style='font-family:sans-serif;font-size:10px;font-weight:900;color:#1e293b'>Tu Ubicación Actual</span>");
+                        } else {
+                            userLocationMarker.setLatLng([uLat, uLon]);
+                        }
+                    }, err => {
+                        console.warn("GPS pasivo no disponible en dispositivo:", err);
+                    }, { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 });
+                }
+
+            } catch (err) {
+                console.error("Error al inicializar mapa táctil de ruta:", err);
+            }
+        }
+    });
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/leaflet.1.9.4.min.js' %}"></script>
+{% endblock %}

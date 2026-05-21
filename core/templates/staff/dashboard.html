@@ -1,10 +1,8 @@
-{% extends 'base.html' %}
+{% extends 'base_staff.html' %}
 {% block title %}Comando Central - CBT{% endblock %}
 {% block header_title %}Resumen Operativo{% endblock %}
 
 {% block content %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <div class="max-w-7xl mx-auto space-y-8">
 
     <!-- 1. FILA DE INDICADORES (KPIs) -->
@@ -221,7 +219,7 @@
                 <div class="flex justify-between items-center mb-6 relative z-10">
                     <div>
                         <h6 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Métricas</h6>
-                        <h4 class="text-lg font-bold text-slate-800">Efectividad Global</h4>
+                        <h4 class="text-lg font-bold text-slate-800">Establecimientos por Categoría</h4>
                     </div>
                     <a href="{% url 'estadisticas_globales' %}" class="text-[10px] font-bold text-brand-red bg-red-50 px-3 py-1.5 rounded-lg hover:bg-red-100 transition-colors">Ver Detalles</a>
                 </div>
@@ -234,145 +232,75 @@
         <!-- COLUMNA DERECHA (1/3): HERRAMIENTAS -->
         <div class="space-y-6">
             
-            <!-- Tarjeta de Ruta -->
-            <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden text-white group">
+            <!-- ACCESO A CONSOLA DE LOGÍSTICA (NUEVO) -->
+            <div class="bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden text-white group">
                 <div class="absolute top-0 right-0 -mt-6 -mr-6 w-32 h-32 bg-brand-red opacity-20 rounded-full blur-3xl group-hover:opacity-30 transition-opacity duration-500"></div>
                 
-                <div class="flex items-center gap-3 mb-6 relative z-10">
-                    <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center text-brand-red border border-white/10 shadow-lg mb-2">
-                        <i class="bi bi-map-fill text-xl"></i>
+                <div class="relative z-10">
+                    <div class="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center text-brand-red border border-white/10 shadow-lg mb-6">
+                        <i class="bi bi-geo-alt-fill text-3xl"></i>
                     </div>
-                    <div>
-                        <h3 class="font-bold text-lg">Hoja de Ruta</h3>
-                        <p class="text-xs text-slate-400">Planificación Táctica</p>
-                    </div>
-                </div>
-                
-                <div class="space-y-3 relative z-10">
-                    <form action="{% url 'hoja_ruta' %}" method="get">
-                        <input type="hidden" name="zona" value="NORTE">
-                        <button class="w-full flex items-center justify-between px-5 py-3.5 bg-brand-red hover:bg-red-600 text-white rounded-2xl shadow-lg shadow-red-900/40 transition-all group border border-transparent transform hover:-translate-y-0.5 active:scale-95">
-                            <span class="font-bold text-sm">Zona Norte</span>
-                            <i class="bi bi-arrow-right group-hover:translate-x-1 transition-transform"></i>
-                        </button>
-                    </form>
-                    <form action="{% url 'hoja_ruta' %}" method="get">
-                        <input type="hidden" name="zona" value="SUR">
-                        <button class="w-full flex items-center justify-between px-5 py-3.5 bg-white/10 hover:bg-white/20 border border-white/10 rounded-2xl text-sm font-medium text-white transition-all group backdrop-blur-sm transform hover:-translate-y-0.5 active:scale-95">
-                            <span>Zona Sur</span>
-                            <i class="bi bi-arrow-right group-hover:translate-x-1 transition-transform text-white/50 group-hover:text-white"></i>
-                        </button>
-                    </form>
+                    
+                    <h3 class="text-2xl font-black mb-2 tracking-tight">Consola de Logística</h3>
+                    <p class="text-sm text-slate-400 mb-8 leading-relaxed">Monitoreo en tiempo real de inspectores y trámites en campo.</p>
+                    
+                    <a href="{% url 'gestion_logistica' %}" class="w-full flex items-center justify-between px-6 py-4 bg-brand-red hover:bg-red-600 text-white rounded-2xl shadow-lg shadow-red-900/40 transition-all group border border-transparent transform hover:-translate-y-0.5 active:scale-95">
+                        <span class="font-black text-sm uppercase tracking-widest">Abrir Mapa en Vivo</span>
+                        <i class="bi bi-arrow-right group-hover:translate-x-2 transition-transform"></i>
+                    </a>
                 </div>
             </div>
 
-            <!-- Agenda Lista (Timeline con Lógica CHECK-IN) -->
-            <div class="bg-white border border-slate-200 rounded-3xl shadow-apple overflow-hidden flex flex-col h-[500px]">
-                <div class="px-6 py-5 border-b border-slate-100 bg-white sticky top-0 z-10 flex justify-between items-center">
-                    <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wide flex items-center gap-2">
-                        <i class="bi bi-clipboard-check text-emerald-500"></i> Agenda Lista
-                    </h3>
-                    <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-100">{{ lista_proximos|length }}</span>
-                </div>
+            <!-- RESUMEN DE HOY (MODERNO) -->
+            <div class="bg-white border border-slate-200 rounded-[2.5rem] p-8 shadow-apple overflow-hidden">
+                <h3 class="font-black text-slate-800 text-lg mb-6 flex items-center gap-2">
+                    <i class="bi bi-calendar-check text-emerald-500"></i> Resumen Operativo
+                </h3>
                 
-                <div class="overflow-y-auto flex-1 custom-scrollbar p-5 space-y-6 bg-slate-50/30">
-                    {% for turno in lista_proximos %}
-                    
-                    <!-- CASO A: YA VISITADO (Esperando Papel) -->
-                    {% if turno.estado == 'EJECUTADA' %}
-                    <div class="relative pl-4 border-l-2 border-blue-400 transition-colors group">
-                        <!-- Punto Azul -->
-                        <div class="absolute -left-[5px] top-0 w-2.5 h-2.5 rounded-full bg-blue-500 ring-4 ring-blue-100 border-2 border-white"></div>
-                        
-                        <div class="pl-2">
-                            <div class="bg-blue-50/60 rounded-xl p-3 border border-blue-100 mb-1 hover:bg-blue-100/50 transition-colors">
-                                <div class="flex justify-between items-center mb-2">
-                                    <span class="text-[9px] font-bold text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Pendiente Informe</span>
-                                    <span class="text-[10px] font-mono text-slate-400">{{ turno.agenda.fecha|date:"d/m" }}</span>
-                                </div>
-                                <div class="font-bold text-slate-800 text-sm mb-2 leading-tight truncate">{{ turno.establecimiento.nombre_comercial }}</div>
-                                
-                                <!-- Formulario Cierre Final -->
-                                <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex flex-col gap-2" id="form-cierre-{{turno.id}}">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="resultado" id="resultado-{{turno.id}}" value="aprobado">
-                                    <input type="hidden" name="motivo_reprobacion" id="motivo-{{turno.id}}" value="">
-                                    
-                                    <div class="flex gap-2">
-                                        <div class="relative flex-1">
-                                            <i class="bi bi-hash absolute left-2 top-1/2 -translate-y-1/2 text-blue-300 text-[10px]"></i>
-                                            <input type="text" name="numero_formulario" class="w-full bg-white border border-blue-200 rounded-lg pl-6 pr-2 py-1.5 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm placeholder-slate-300" placeholder="N° Form (Si aprueba)" autocomplete="off">
-                                        </div>
-                                        <button type="button" onclick="document.getElementById('resultado-{{turno.id}}').value='aprobado'; document.getElementById('form-cierre-{{turno.id}}').submit();" class="w-8 h-8 bg-blue-600 text-white hover:bg-blue-700 rounded-lg flex items-center justify-center transition-all shadow-sm active:scale-95" title="Aprobar">
-                                            <i class="bi bi-check-lg"></i>
-                                        </button>
-                                        <button type="button" onclick="let m = prompt('Motivo de la NO aprobación:'); if(m){ document.getElementById('resultado-{{turno.id}}').value='reprobado'; document.getElementById('motivo-{{turno.id}}').value=m; document.getElementById('form-cierre-{{turno.id}}').submit(); }" class="w-8 h-8 bg-red-100 text-red-600 hover:bg-red-600 hover:text-white rounded-lg flex items-center justify-center transition-all shadow-sm active:scale-95" title="No Cumple">
-                                            <i class="bi bi-x-lg"></i>
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
+                <div class="space-y-4">
+                    <div class="p-4 bg-slate-50 rounded-2xl flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Citas para Hoy</span>
+                        <span class="text-xl font-black text-slate-800">{{ kpi_hoy }}</span>
                     </div>
+                    <div class="p-4 bg-slate-50 rounded-2xl flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Total de Locales</span>
+                        <span class="text-xl font-black text-slate-800">{{ kpi_locales }}</span>
+                    </div>
+                </div>
 
-                    <!-- CASO B: EN RUTA (Verde) -->
-                    {% else %}
-                    <div class="relative pl-4 border-l-2 border-slate-200 hover:border-emerald-400 transition-colors group pb-1">
-                        <div class="absolute -left-[5px] top-0 w-2.5 h-2.5 rounded-full bg-slate-300 group-hover:bg-emerald-500 border-2 border-white transition-colors shadow-sm"></div>
-                        
-                        <div class="pl-2">
-                            <div class="flex justify-between items-start mb-1">
-                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-white px-1.5 py-0.5 rounded border border-slate-100 shadow-sm group-hover:border-emerald-100 group-hover:text-emerald-600 transition-colors">{{ turno.agenda.fecha|date:"d M" }} • {{ turno.get_bloque_display|slice:":1" }}</span>
-                            </div>
-                            
-                            <div class="font-bold text-slate-800 text-sm mb-2 leading-tight">{{ turno.establecimiento.nombre_comercial }}</div>
-                            
-                            <!-- Acciones de Campo (Solo hoy/antes) -->
-                            <div class="flex items-center gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
-                                {% if turno.agenda.fecha <= hoy %}
-                                    <form action="{% url 'marcar_ejecutada' turno.id %}" method="POST" class="flex-1">
-                                        {% csrf_token %}
-                                        <button type="submit" class="w-full py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-600 hover:text-white rounded-lg text-[10px] font-bold transition-all shadow-sm flex items-center justify-center gap-1">
-                                            <i class="bi bi-geo-fill"></i> Check-in
-                                        </button>
-                                    </form>
-                                    
-                                    <form action="{% url 'reportar_ausencia' turno.id %}" method="POST" onsubmit="return confirm('¿Reportar Cliente Ausente?');">
-                                        {% csrf_token %}
-                                        <button type="submit" class="w-8 h-full bg-white border border-slate-200 text-slate-400 hover:text-amber-600 hover:border-amber-300 rounded-lg flex items-center justify-center transition-all shadow-sm" title="Ausente">
-                                            <i class="bi bi-shop-window"></i>
-                                        </button>
-                                    </form>
-                                {% else %}
-                                    <span class="text-[10px] text-slate-400 italic bg-slate-50 px-2 py-1 rounded">Programado</span>
-                                {% endif %}
-                            </div>
-                        </div>
+                <div class="mt-8">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Atajos Rápidos</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <a href="{% url 'crear_inspector' %}" class="flex flex-col items-center gap-2 p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:bg-slate-100 transition-all">
+                            <i class="bi bi-person-plus text-slate-600"></i>
+                            <span class="text-[9px] font-black uppercase text-slate-500">Registrar Staff</span>
+                        </a>
+                        <a href="{% url 'estadisticas_globales' %}" class="flex flex-col items-center gap-2 p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:bg-slate-100 transition-all">
+                            <i class="bi bi-bar-chart text-slate-600"></i>
+                            <span class="text-[9px] font-black uppercase text-slate-500">Ver Reportes</span>
+                        </a>
                     </div>
-                    {% endif %}
-                    
-                    {% empty %}
-                    <div class="h-full flex flex-col items-center justify-center text-center opacity-50 pt-10">
-                        <i class="bi bi-calendar2-check text-4xl text-slate-300 mb-3"></i>
-                        <p class="text-xs text-slate-400 font-medium">Sin inspecciones<br>pendientes de cierre.</p>
-                    </div>
-                    {% endfor %}
                 </div>
             </div>
 
         </div>
     </div>
 </div>
-
+{{ cat_labels|json_script:"cat-labels-data" }}
+{{ cat_data|json_script:"cat-data-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+    const catLabels = JSON.parse(document.getElementById('cat-labels-data').textContent);
+    const catData = JSON.parse(document.getElementById('cat-data-data').textContent);
+
     const ctx = document.getElementById('statusChart').getContext('2d');
     new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: ['Pendientes', 'OK', 'No'],
+            labels: catLabels,
             datasets: [{
-                data: [{{ stats.pendientes }}, {{ stats.confirmados }}, {{ stats.rechazados }}],
-                backgroundColor: ['#F59E0B', '#10B981', '#EF4444'],
+                data: catData,
+                backgroundColor: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'],
                 borderColor: '#ffffff',
                 borderWidth: 4,
                 hoverOffset: 8
@@ -381,9 +309,18 @@
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'right', labels: { usePointStyle: true, font: { size: 10, family: 'Inter' }, color: '#64748b' } } },
+            plugins: { 
+                legend: { 
+                    position: 'right', 
+                    labels: { 
+                        usePointStyle: true, 
+                        font: { size: 9, family: 'Inter', weight: 'bold' }, 
+                        color: '#475569' 
+                    } 
+                } 
+            },
             layout: { padding: 0 },
-            cutout: '75%'
+            cutout: '70%'
         }
     });
 </script>

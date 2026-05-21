@@ -42,8 +42,8 @@ def habilitar_agenda(request):
             except: messages.error(request, "Error en fechas.")
             return redirect('habilitar_agenda')
 
-    zonas_u = [z for z in OPCIONES_PARROQUIA if z[0] in ['GONZALEZ_SUAREZ', 'TULCAN_CENTRO']]
-    zonas_r = [z for z in OPCIONES_PARROQUIA if z[0] not in ['GONZALEZ_SUAREZ', 'TULCAN_CENTRO']]
+    zonas_u = [z for z in OPCIONES_PARROQUIA if z[0] in ['GONZALEZ_SUAREZ', 'TULCAN']]
+    zonas_r = [z for z in OPCIONES_PARROQUIA if z[0] not in ['GONZALEZ_SUAREZ', 'TULCAN']]
     agendas = AgendaDiaria.objects.filter(fecha__gte=date.today()).order_by('fecha', 'parroquia_destino')
     
     return render(request, 'staff/habilitar_agenda.html', {

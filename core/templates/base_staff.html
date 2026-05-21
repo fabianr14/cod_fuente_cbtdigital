@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block layout_wrapper %}
+<style>
+    /* Estructura física robusta anti-solapamiento */
+    @media (min-width: 1024px) {
+        #sidebar {
+            width: 260px !important;
+            position: fixed !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            transform: translateX(0) !important;
+            z-index: 50 !important;
+        }
+        #top-navbar {
+            left: 260px !important;
+            right: 0 !important;
+            width: auto !important;
+            position: fixed !important;
+            top: 0 !important;
+            z-index: 40 !important;
+        }
+        #main-content-wrapper {
+            padding-left: 260px !important;
+            padding-top: 4rem !important; /* Altura del header (64px) */
+        }
+    }
+    
+    @media (max-width: 1023px) {
+        #sidebar {
+            width: 280px !important;
+            position: fixed !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            z-index: 50 !important;
+        }
+        #top-navbar {
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            position: fixed !important;
+            top: 0 !important;
+            z-index: 40 !important;
+        }
+        #main-content-wrapper {
+            padding-left: 0 !important;
+            padding-top: 4rem !important;
+        }
+    }
+</style>
+    {% if user.is_authenticated and user.is_staff and request.resolver_match.url_name != 'login' %}
+    <!-- OVERLAY MÓVIL -->
+    <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/20 z-40 hidden lg:hidden backdrop-blur-sm transition-opacity opacity-0"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 lg:w-64 bg-brand-surface/95 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col shadow-2xl lg:shadow-none sidebar-glass shrink-0">
+        
+        <!-- HEADER SIDEBAR -->
+        <div class="h-16 flex items-center px-6 border-b border-brand-border/50">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm border border-slate-100 p-1">
+                    <img src="{% static 'img/logo_cbt.png' %}" alt="Logo" class="w-full h-full object-contain">
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-bold text-lg tracking-tight leading-none text-slate-800">CBT <span class="text-brand-red">Admin</span></span>
+                    <span class="text-[10px] text-slate-400 uppercase tracking-widest font-medium mt-0.5">Panel de Control</span>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="ml-auto lg:hidden text-slate-400 hover:text-slate-600">
+                <i class="bi bi-x-lg text-xl"></i>
+            </button>
+        </div>
+
+        <!-- MENÚ CON ID PARA SCROLL AUTOMÁTICO -->
+        <nav id="sidebar-menu" class="flex-1 overflow-y-auto py-6 px-4 space-y-8 custom-scrollbar">
+            
+            <!-- GRUPO 1: PRINCIPAL -->
+            <div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Principal</div>
+                <div class="space-y-1">
+                    <a href="{% url 'dashboard_staff' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'dashboard_staff' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-grid-1x2 text-lg {% if request.resolver_match.url_name == 'dashboard_staff' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %} transition-colors"></i>
+                        Dashboard
+                    </a>
+                    <a href="{% url 'mi_ruta' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'mi_ruta' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-map text-lg {% if request.resolver_match.url_name == 'mi_ruta' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Mi Ruta del Día
+                    </a>
+                    <a href="{% url 'gestion_logistica' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_logistica' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-truck text-lg {% if request.resolver_match.url_name == 'gestion_logistica' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Logística 
+                    </a>
+                    <a href="{% url 'estadisticas_globales' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'estadisticas_globales' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-pie-chart text-lg {% if request.resolver_match.url_name == 'estadisticas_globales' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %} transition-colors"></i>
+                        Estadísticas
+                    </a>
+                </div>
+            </div>
+
+            <!-- GRUPO 2: OPERACIONES -->
+            <div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Flujo Diario</div>
+                <div class="space-y-1">
+                    <a href="{% url 'solicitudes_pendientes' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'solicitudes_pendientes' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-inbox text-lg {% if request.resolver_match.url_name == 'solicitudes_pendientes' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Solicitudes
+                    </a>
+                    <a href="{% url 'gestion_inspecciones' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_inspecciones' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-clipboard-check text-lg {% if request.resolver_match.url_name == 'gestion_inspecciones' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Inspecciones
+                    </a>
+                    <a href="{% url 'cierre_inspecciones' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'cierre_inspecciones' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-check2-square text-lg {% if request.resolver_match.url_name == 'cierre_inspecciones' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Finalizar
+                    </a>
+                </div>
+            </div>
+
+            <!-- GRUPO 3: VENTANILLA -->
+            <div>
+                <div class="px-2 mb-2 text-[0.65rem] font-bold text-brand-gray uppercase tracking-widest opacity-80">Ventanilla</div>
+                <div class="space-y-1">
+                    <a href="{% url 'alta_contribuyente' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'alta_contribuyente' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-shop text-lg {% if request.resolver_match.url_name == 'alta_contribuyente' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Nuevo Local
+                    </a>
+                    <a href="{% url 'buscar_local_presencial' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'buscar_local_presencial' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-window-stack text-lg {% if request.resolver_match.url_name == 'buscar_local_presencial' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        At. Presencial
+                    </a>
+                    <a href="{% url 'habilitar_agenda' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'habilitar_agenda' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-calendar-week text-lg {% if request.resolver_match.url_name == 'habilitar_agenda' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Agenda Masiva
+                    </a>
+                </div>
+            </div>
+
+            <!-- GRUPO 4: DATOS -->
+            <div>
+                <div class="px-2 mb-2 text-[0.65rem] font-bold text-brand-gray uppercase tracking-widest opacity-80">Datos</div>
+                <div class="space-y-1">
+                    <a href="{% url 'directorio_establecimientos' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'directorio_establecimientos' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-folder2-open text-lg {% if request.resolver_match.url_name == 'directorio_establecimientos' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Directorio
+                    </a>
+                    <a href="{% url 'hoja_ruta' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'hoja_ruta' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-map text-lg {% if request.resolver_match.url_name == 'hoja_ruta' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Rutas
+                    </a>
+                    <a href="{% url 'generar_informe_mensual' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'generar_informe_mensual' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-file-earmark-text text-lg {% if request.resolver_match.url_name == 'generar_informe_mensual' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Informes
+                    </a>
+                </div>
+            </div>
+
+            <!-- GRUPO 5: ADMIN -->
+            {% if request.user.is_superuser %}
+            <div>
+                <div class="px-2 mb-2 text-[0.65rem] font-bold text-brand-gray uppercase tracking-widest opacity-80">Sistema</div>
+                <div class="space-y-1">
+                    <a href="{% url 'gestion_tipos' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_tipos' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-tags text-lg text-slate-400 group-hover:text-brand-red"></i> Tipos
+                    </a>
+                    <a href="{% url 'gestion_usuarios' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_usuarios' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-shield-lock text-lg text-slate-400 group-hover:text-brand-red"></i> Personal
+                    </a>
+                    <a href="{% url 'consola_gps' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'consola_gps' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-crosshair text-lg text-slate-400 group-hover:text-brand-red"></i> Consola GPS
+                    </a>
+                     <a href="{% url 'gestion_documentacion' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_documentacion' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-book text-lg text-slate-400 group-hover:text-brand-red"></i> Documentación
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </nav>
+
+        <!-- Footer Sidebar -->
+        <div class="p-4 border-t border-brand-border bg-slate-50/50">
+            <a href="{% url 'logout' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-50 text-red-600 transition-colors text-sm font-medium group">
+                <i class="bi bi-box-arrow-left text-lg group-hover:-translate-x-1 transition-transform"></i> Cerrar Sesión
+            </a>
+        </div>
+    </aside>
+    {% endif %}
+
+    <!-- ÁREA PRINCIPAL -->
+    <div id="main-content-wrapper" class="flex-grow flex flex-col min-w-0 min-h-screen pt-16 lg:pl-64">
+        
+        <!-- NAVBAR SUPERIOR -->
+        {% if request.resolver_match.url_name != 'login' %}
+        <header class="h-16 shrink-0 glass-nav flex items-center justify-between px-6 z-40 fixed top-0 right-0 left-0 lg:left-64 transition-all duration-200" id="top-navbar">
+            
+            <!-- Izquierda -->
+            <div class="flex items-center gap-4">
+                {% if user.is_authenticated and user.is_staff %}
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl hover:bg-black/5 transition-colors tap-highlight">
+                    <i class="bi bi-list text-2xl"></i>
+                </button>
+                {% endif %}
+                
+                <a href="{% if user.is_staff %}{% url 'dashboard_staff' %}{% else %}{% url 'home_ciudadano' %}{% endif %}" 
+                   class="flex items-center gap-3 group tap-highlight {% if user.is_staff %}lg:hidden{% endif %}">
+                    <div class="logo-container w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm border border-black/5 p-1.5 transition-all group-hover:scale-105">
+                         <img src="{% static 'img/logo_cbt.png' %}" alt="Logo" class="w-full h-full object-contain">
+                    </div>
+                    <div class="flex flex-col leading-tight {% if user.is_staff %}xs:hidden sm:flex{% endif %}">
+                        <span class="font-black nav-link-text text-lg tracking-tighter uppercase">CBT <span class="text-red-600">Digital</span></span>
+                        <span class="text-[9px] font-bold opacity-50 uppercase tracking-[0.2em] hidden sm:block">Tulcán - Ecuador</span>
+                    </div>
+                </a>
+
+                {% if user.is_authenticated and user.is_staff %}
+                <h2 class="text-lg font-black text-slate-800 tracking-tighter hidden lg:block reveal active">
+                    {% block header_title %}Panel Operativo{% endblock %}
+                </h2>
+                {% endif %}
+            </div>
+
+            <!-- Derecha -->
+            <div class="flex items-center gap-3 md:gap-4">
+                {% if user.is_authenticated %}
+                    
+                    <a href="{% url 'dashboard_staff' %}" class="nav-btn-bg p-2.5 rounded-xl active-scale tap-highlight" title="Inicio">
+                        <i class="bi bi-house-door-fill text-lg text-red-600"></i>
+                    </a>
+
+                    <a href="{% url 'mi_ruta' %}" class="nav-btn-bg p-2.5 rounded-xl active-scale tap-highlight text-slate-700 hover:text-brand-red" title="Mi Ruta del Día">
+                        <i class="bi bi-map-fill text-lg text-brand-red"></i>
+                    </a>
+
+                    <!-- Notificaciones -->
+                    <div class="relative">
+                        <button id="btnNotif" onclick="toggleDropdown('dropdownNotif')" class="nav-btn-bg p-2.5 rounded-xl relative active-scale tap-highlight">
+                            <i class="bi bi-bell-fill text-lg"></i>
+                            <span id="notif-badge" class="absolute top-2 right-2 w-2.5 h-2.5 bg-red-600 rounded-full border-2 border-white hidden animate-pulse"></span>
+                        </button>
+                        
+                        <div id="dropdownNotif" class="hidden fixed sm:absolute top-16 right-4 sm:top-auto sm:right-0 sm:mt-4 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white rounded-3xl shadow-apple-hover border border-slate-200 overflow-hidden z-50 origin-top-right text-slate-800">
+                            <div class="px-5 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                                <h3 class="text-sm font-black text-slate-800 tracking-tight">Mis Notificaciones</h3>
+                                <button onclick="markAsRead(0)" class="text-[10px] font-bold text-red-500 hover:text-red-700 uppercase tracking-widest bg-red-50 px-2 py-1 rounded-lg transition-colors">Limpiar Todas</button>
+                            </div>
+                            <ul id="notif-list" class="max-h-[60vh] sm:max-h-80 overflow-y-auto">
+                                <li class="p-8 text-center text-slate-400 font-medium">Sin novedades</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="h-8 w-px bg-white/20 hidden md:block"></div>
+
+                    <!-- Usuario / Mi Cuenta -->
+                    <div class="relative">
+                        <button onclick="toggleDropdown('dropdownUser')" class="flex items-center focus:outline-none group transition-all gap-3 pl-3 py-1 pr-1 rounded-2xl hover:bg-black/5">
+                            <div class="text-right hidden md:block leading-tight">
+                                <div class="text-sm font-black text-slate-800 transition-colors">{{ user.first_name }}</div>
+                                <div class="text-[0.65rem] font-bold text-red-600 uppercase tracking-widest opacity-80">Inspector</div>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-white font-black text-sm shadow-apple group-hover:scale-105 transition-all">
+                                {{ user.first_name|first }}
+                            </div>
+                        </button>
+                        
+                        <div id="dropdownUser" class="hidden absolute right-0 mt-4 w-64 bg-white rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.15)] border border-slate-200 p-2 z-50 origin-top-right text-slate-800">
+                            <div class="px-4 py-4 mb-2 border-b border-slate-100 flex items-center gap-4 bg-slate-50 rounded-2xl">
+                                <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center text-white font-black text-xl shadow-inner">
+                                    {{ user.first_name|first }}
+                                </div>
+                                <div>
+                                    <p class="text-base font-black text-slate-800 leading-tight">{{ user.first_name }} {{ user.last_name }}</p>
+                                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Administrador</p>
+                                </div>
+                            </div>
+                            <a href="{% url 'mi_perfil' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700 rounded-xl transition-colors">
+                                <i class="bi bi-person-vcard text-lg"></i> Configurar Perfil
+                            </a>
+                            <div class="h-px bg-slate-100 my-1 mx-2"></div>
+                            <a href="{% url 'logout' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-black text-red-600 hover:bg-red-50 rounded-xl transition-colors">
+                                <i class="bi bi-door-open-fill text-lg"></i> Cerrar Sesión
+                            </a>
+                        </div>
+                    </div>
+
+                {% else %}
+                    <a href="{% url 'login' %}" class="bg-white text-brand-red px-6 py-2 rounded-full text-sm font-bold shadow-lg shadow-black/10 transition-all hover:-translate-y-0.5 active:scale-95 hover:bg-red-50">
+                        Acceder
+                    </a>
+                {% endif %}
+            </div>
+        </header>
+        {% endif %}
+
+        <!-- CONTENIDO (Full Width responsivo para Dashboard) -->
+        <main class="flex-grow flex flex-col bg-brand-bg p-4 md:p-8 fade-in">
+            <div class="w-full flex-grow flex-1">
+                {% if messages %}
+                    <div class="mb-6 space-y-2">
+                        {% for message in messages %}
+                        <div class="p-4 rounded-xl bg-white border-l-4 border-brand-red shadow-apple flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <i class="bi bi-info-circle-fill text-brand-red text-lg"></i>
+                                <span class="text-sm font-medium text-slate-700">{{ message }}</span>
+                            </div>
+                            <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </div>
+            <footer class="py-8 text-center border-t border-slate-200 mt-auto shrink-0 w-full">
+                <p class="text-xs text-slate-400 font-medium">
+                    &copy; 2026 Cuerpo de Bomberos de Tulcán. <span class="text-brand-red font-semibold">Abnegación y Disciplina.</span>
+                </p>
+            </footer>
+        </main>
+    </div>
+{% endblock %}

@@ -24,3 +24,9 @@ class TurnoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Turno
         fields = ['id', 'fecha', 'jornada', 'estado', 'numero_formulario', 'motivo_cancelacion', 'establecimiento']
+from core.models import EventoInspeccion
+
+class EventoInspeccionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventoInspeccion
+        fields = ['id', 'turno', 'tipo_evento', 'fecha_evento', 'latitud', 'longitud', 'metadata']

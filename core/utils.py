@@ -87,7 +87,7 @@ def enviar_correo_html(destinatario, asunto, template_data):
                 </p>
 
                 <center>
-                    <a href="http://localhost:8000/portal/" class="btn">Acceder al Portal</a>
+                    <a href="{settings.SITE_URL}/portal/" class="btn">Acceder al Portal</a>
                 </center>
             </div>
 
@@ -118,3 +118,34 @@ def enviar_correo_html(destinatario, asunto, template_data):
     except Exception as e:
         print(f"❌ [EMAIL ERROR] No se pudo enviar a {destinatario}: {e}")
         return False
+
+# --- VALIDACIÓN DE COORDENADAS JURISDICCIÓN TULCÁN ---
+def validar_coordenadas_canton_tulcan(lat, lon):
+    """
+    Valida que las coordenadas geográficas (latitud, longitud) se encuentren
+    dentro de los límites geográficos del cantón Tulcán, Ecuador.
+    
+    Límites aproximados del cantón (incluye parroquias rurales como Maldonado y Chical):
+    - Latitud: [0.70, 1.25]
+    - Longitud: [-78.60, -77.50]
+    """
+    try:
+        lat_f = float(lat)
+        lon_f = float(lon)
+    except (ValueError, TypeError):
+        return False
+        
+    return (0.70 <= lat_f <= 1.25) and (-78.60 <= lon_f <= -77.50)
+
+# --- SIMULACIÓN DE ENVÍO DE SMS (COSTO CERO) ---
+def enviar_sms(telefono, mensaje):
+    """
+    Simula el envío de un SMS registrando la acción en la bitácora de auditoría.
+    Evita dependencias externas y costos asociados a proveedores como Twilio o AWS SNS.
+    """
+    import logging
+    logger = logging.getLogger('auditoria')
+    logger.info(f"AUDITORÍA | ACCIÓN: ENVIAR_SMS_SIMULADO | TELÉFONO: {telefono} | MENSAJE: {mensaje}")
+    # En desarrollo/consola también imprimimos para feedback
+    print(f"📱 [SMS SIMULADO] Destino: {telefono} | Contenido: {mensaje}")
+    return True

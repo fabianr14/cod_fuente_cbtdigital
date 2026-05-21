@@ -1,48 +1,108 @@
-{% extends 'base.html' %}
+{% extends 'base_citizen.html' %}
 {% block title %}Agendar Cita - Cuerpo de Bomberos{% endblock %}
 
 {% block content %}
+<style>
+.btn-confirmar-solid {
+    position: relative;
+    overflow: hidden;
+    background-color: #CC0000;
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 1.125rem;
+    padding: 1rem 0;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 0, 0, 0.4);
+    box-shadow: 0 8px 24px rgba(204, 0, 0, 0.3);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    text-align: center;
+    outline: none;
+}
+
+.btn-confirmar-solid:hover {
+    background-color: #E60000;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(204, 0, 0, 0.5), 0 0 15px rgba(255, 0, 0, 0.2);
+}
+
+.btn-confirmar-solid:active {
+    transform: translateY(1px) scale(0.96);
+    box-shadow: 0 4px 12px rgba(204, 0, 0, 0.4);
+}
+
+.btn-confirmar-solid::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -150%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.45) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-25deg);
+}
+
+.btn-confirmar-solid:hover::after {
+    animation: shine-effect 0.85s ease-out;
+}
+
+@keyframes shine-effect {
+    0% {
+        left: -150%;
+    }
+    100% {
+        left: 150%;
+    }
+}
+</style>
 <div class="max-w-5xl mx-auto">
     
-    <!-- ENCABEZADO ESTILO APPLE -->
-    <div class="bg-white/80 backdrop-blur-xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-[2.5rem] p-8 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    <!-- ENCABEZADO ESTILO APPLE (Obsidian & Fire Red Theme) -->
+    <div class="glass-card rounded-[2.5rem] p-6 sm:p-8 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border border-white/10">
         <div class="flex items-center gap-6">
-            <a href="{% url 'home_ciudadano' %}" class="w-16 h-16 rounded-full bg-white/60 border border-slate-200/50 text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center justify-center transition-all shadow-sm hover:shadow-md">
-                <i class="bi bi-arrow-left text-3xl"></i>
+            <a href="{% url 'home_ciudadano' %}" class="w-12 h-12 rounded-full bg-white/10 border border-white/15 text-white hover:text-white hover:bg-white/20 flex items-center justify-center transition-all shadow-sm active:scale-95" title="Regresar">
+                <i class="bi bi-arrow-left text-2xl"></i>
             </a>
             <div>
-                <h6 class="text-brand-red font-black text-sm tracking-widest uppercase mb-1">Paso 2</h6>
-                <h2 class="text-3xl md:text-4xl font-black text-slate-800 tracking-tight">Seleccione Día y Hora</h2>
+                <h6 class="text-red-500 font-black text-sm tracking-widest uppercase mb-1">Paso 2</h6>
+                <h2 class="text-3xl md:text-4xl font-black text-white tracking-tight">Seleccione Día y Hora</h2>
             </div>
         </div>
 
-        <div class="bg-blue-50/80 backdrop-blur-sm px-6 py-4 rounded-2xl border border-blue-200/50 shadow-sm text-right w-full md:w-auto">
-            <div class="text-xs text-blue-500 font-bold uppercase tracking-widest">Para el local:</div>
-            <div class="text-lg font-black text-blue-900 leading-tight">{{ local.nombre_comercial|truncatechars:35 }}</div>
+        <div class="bg-white/5 border border-white/10 px-6 py-4 rounded-2xl shadow-sm text-right w-full md:w-auto">
+            <div class="text-xs text-red-400 font-bold uppercase tracking-widest">Para el local:</div>
+            <div class="text-lg font-black text-white leading-tight">{{ local.nombre_comercial|truncatechars:35 }}</div>
         </div>
     </div>
 
     <!-- CASO 1: YA TIENE TURNO ACTIVO -->
     {% if turno_activo %}
     <div class="max-w-2xl mx-auto mt-10">
-        <div class="bg-amber-50/80 backdrop-blur-xl border border-amber-200/50 rounded-[2.5rem] p-10 text-center relative overflow-hidden shadow-[0_8px_30px_rgb(245,158,11,0.15)]">
-            <div class="w-24 h-24 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-                <i class="bi bi-exclamation-triangle-fill text-5xl text-amber-500"></i>
+        <div class="glass-card rounded-[2.5rem] p-10 text-center border border-amber-500/20 shadow-[0_8px_30px_rgba(245,158,11,0.05)] relative overflow-hidden">
+            <div class="w-20 h-20 bg-amber-500/10 border border-amber-500/20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+                <i class="bi bi-exclamation-triangle-fill text-4xl text-amber-400"></i>
             </div>
             
-            <h3 class="text-3xl font-black text-amber-900 mb-4 tracking-tight">Trámite en curso</h3>
-            <p class="text-lg text-amber-800/80 mb-8 font-medium">
-                Este local ya tiene una solicitud (<span class="font-black text-amber-600">{{ turno_activo.get_estado_display }}</span>). No es necesario agendar otro.
+            <h3 class="text-3xl font-black text-amber-400 mb-4 tracking-tight">Trámite en curso</h3>
+            <p class="text-lg text-slate-350 mb-8 font-medium">
+                Este local ya tiene una solicitud (<span class="font-black text-amber-400">{{ turno_activo.get_estado_display }}</span>). No es necesario agendar otro.
             </p>
             
-            <div class="bg-white/60 backdrop-blur-md border border-white/50 rounded-3xl p-6 mb-8 text-center shadow-sm mx-auto max-w-sm">
-                <p class="text-xs font-bold text-amber-500 uppercase tracking-widest">Cita Actual</p>
-                <p class="text-2xl font-black text-slate-800 my-2">{{ turno_activo.agenda.fecha|date:"l, d \d\e F Y" }}</p>
-                <p class="text-lg font-bold text-slate-600">{{ turno_activo.get_bloque_display }}</p>
+            <div class="bg-white/5 border border-white/10 rounded-3xl p-6 mb-8 text-center shadow-sm mx-auto max-w-sm">
+                <p class="text-xs font-bold text-amber-400 uppercase tracking-widest">Cita Actual</p>
+                <p class="text-2xl font-black text-white my-2">{{ turno_activo.agenda.fecha|date:"l, d \d\e F Y" }}</p>
+                <p class="text-lg font-bold text-slate-300">{{ turno_activo.get_bloque_display }}</p>
             </div>
 
             <div class="flex justify-center">
-                <a href="{% url 'home_ciudadano' %}" class="px-8 py-4 bg-slate-800 rounded-2xl text-lg font-black text-white hover:bg-slate-900 transition-all shadow-[0_8px_20px_rgba(0,0,0,0.2)] hover:scale-[1.02] active:scale-95 w-full sm:w-auto">
+                <a href="{% url 'home_ciudadano' %}" class="px-8 py-4 bg-white/10 hover:bg-white/20 border border-white/15 rounded-2xl text-lg font-black text-white transition-all shadow-md w-full sm:w-auto inline-block active:scale-95">
                     Volver al Inicio
                 </a>
             </div>
@@ -51,19 +111,47 @@
 
     {% else %}
     
-    <!-- CASO 2: CALENDARIO DE DISPONIBILIDAD (Glassmorphism) -->
-    <h4 class="font-black text-slate-800 text-2xl mb-6 tracking-tight">Fechas Disponibles</h4>
-
+    <!-- CASO 2: CALENDARIO DE DISPONIBILIDAD (Glassmorphism Grid) -->
     {% if opciones %}
+    <div class="glass-card rounded-3xl p-5 mb-8 border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div class="flex items-center gap-4 text-left flex-1 min-w-0 w-full">
+            <div class="apple-icon-wrapper apple-squircle sq-red w-11 h-11 flex items-center justify-center text-white shrink-0">
+                <i class="bi bi-calendar3 text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <h5 class="text-base font-black text-white leading-tight">Filtrar por Fecha</h5>
+                <p class="text-xs text-slate-400 font-bold mt-0.5 leading-normal">Seleccione una fecha con cupos disponibles para su local</p>
+            </div>
+        </div>
+        
+        <!-- Premium Glass Select Dropdown (Bounded maximum width on desktop) -->
+        <div class="relative w-full sm:w-72 shrink-0" style="max-width: 320px;">
+            <select id="date-filter" onchange="filterDates(this.value)" class="w-full px-5 py-3.5 bg-white/90 border border-white/20 rounded-2xl font-black text-slate-900 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none appearance-none cursor-pointer pr-10 text-sm shadow-sm">
+                <option value="all" class="text-slate-900 bg-white font-bold">📅 Mostrar todos los días</option>
+                {% for item in opciones %}
+                <option value="card-{{ item.info.fecha|date:'Y-m-d' }}" class="text-slate-900 bg-white font-bold">
+                    📅 {{ item.info.fecha|date:"l"|capfirst }}, {{ item.info.fecha|date:"d" }} de {{ item.info.fecha|date:"F"|capfirst }} de {{ item.info.fecha|date:"Y" }}
+                </option>
+                {% endfor %}
+            </select>
+            <!-- Dropdown arrow custom styled (Dark slate color for coherence) -->
+            <div class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-800">
+                <i class="bi bi-chevron-down text-base"></i>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="font-black text-white text-2xl mb-6 tracking-tight">Fechas Disponibles</h4>
+
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {% for item in opciones %}
-        <div class="bg-white/80 backdrop-blur-xl border border-white/50 rounded-[2.5rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all hover:shadow-[0_10px_40px_rgb(0,0,0,0.12)] hover:-translate-y-1">
+        <div id="card-{{ item.info.fecha|date:'Y-m-d' }}" class="glass-card rounded-[2.5rem] p-6 shadow-lg hover-card-grow border border-white/10 date-card-item">
             
             <!-- Encabezado de Fecha Gigante -->
-            <div class="text-center mb-6 pb-6 border-b border-slate-200/50">
+            <div class="text-center mb-6 pb-6 border-b border-white/10">
                 <div class="text-sm font-black text-red-500 uppercase tracking-widest">{{ item.info.fecha|date:"F Y" }}</div>
-                <div class="text-6xl font-black text-slate-800 my-2 tracking-tight">{{ item.info.fecha|date:"d" }}</div>
-                <div class="text-xl text-slate-500 font-bold capitalize">{{ item.info.fecha|date:"l" }}</div>
+                <div class="text-6xl font-black text-white my-2 tracking-tight">{{ item.info.fecha|date:"d" }}</div>
+                <div class="text-lg text-slate-350 font-bold capitalize">{{ item.info.fecha|date:"l" }}</div>
             </div>
             
             <!-- Bloques de Tiempo -->
@@ -71,28 +159,36 @@
                 {% for bloque in item.bloques %}
                 <button onclick="abrirModal('{{ item.info.id }}', '{{ bloque.codigo }}', '{{ item.info.fecha|date:'l, d \d\e F' }}', '{{ bloque.label }}')"
                    class="w-full flex items-center justify-between p-4 rounded-2xl border transition-all text-left 
-                   {% if bloque.disponible %}bg-white/60 border-slate-200/60 hover:border-red-400 hover:bg-red-50 text-slate-800 cursor-pointer shadow-sm active:scale-95{% else %}bg-slate-50/50 border-slate-100 text-slate-400 cursor-not-allowed opacity-60{% endif %}"
+                   {% if bloque.disponible %}bg-white/5 border-white/10 hover:border-red-500/40 hover:bg-red-950/20 text-white cursor-pointer shadow-sm active:scale-95{% else %}bg-white/[0.02] border-white/5 text-slate-500 cursor-not-allowed opacity-50{% endif %}"
                    {% if not bloque.disponible %}disabled{% endif %}>
                     
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full {% if bloque.codigo == 'MANANA' %}bg-amber-50 text-amber-500{% else %}bg-indigo-50 text-indigo-500{% endif %} flex items-center justify-center shrink-0">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-full {% if bloque.codigo == 'MANANA' %}bg-amber-500/10 text-amber-400{% else %}bg-indigo-500/10 text-indigo-400{% endif %} flex items-center justify-center shrink-0 mt-0.5">
                             <i class="bi {% if bloque.codigo == 'MANANA' %}bi-brightness-high{% else %}bi-moon-stars{% endif %} text-xl"></i>
                         </div>
-                        <div>
-                            <div class="text-lg font-black">{{ bloque.label }}</div>
-                            <div class="text-xs font-bold opacity-70">{{ bloque.hora }}</div>
+                        <div class="space-y-1.5">
+                            <div class="text-lg font-black {% if not bloque.disponible %}text-slate-500{% endif %}">{{ bloque.label }}</div>
+                            <div class="text-xs font-bold opacity-75">{{ bloque.hora }}</div>
+                            
+                            <!-- Badges stacked under text -->
+                            <div class="pt-0.5">
+                                {% if bloque.disponible %}
+                                    {% if bloque.prioridad %}
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/30 font-black text-[9px] tracking-wider uppercase">Prioridad</span>
+                                    {% else %}
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-black text-[9px] tracking-wider uppercase">Disponible</span>
+                                    {% endif %}
+                                {% else %}
+                                     <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/5 text-slate-500 border border-white/10 font-black text-[9px] tracking-wider uppercase">Agotado</span>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
 
-                    <div class="text-right shrink-0">
+                    <!-- Apple-style Chevron Arrow -->
+                    <div class="shrink-0 ml-2">
                         {% if bloque.disponible %}
-                            {% if bloque.prioridad %}
-                            <span class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-700 border border-purple-200 font-black text-[10px] tracking-widest uppercase">Prioridad</span>
-                            {% else %}
-                            <span class="inline-block px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-700 border border-emerald-200/50 font-black text-[10px] tracking-widest uppercase">Disponible</span>
-                            {% endif %}
-                        {% else %}
-                             <span class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200 font-black text-[10px] tracking-widest uppercase">Agotado</span>
+                        <i class="bi bi-chevron-right text-slate-400 text-lg"></i>
                         {% endif %}
                     </div>
                 </button>
@@ -100,13 +196,13 @@
             </div>
 
             <!-- Progreso de Capacidad -->
-            <div class="mt-6 pt-4 border-t border-slate-100">
+            <div class="mt-6 pt-4 border-t border-white/10">
                 <div class="flex justify-between items-center mb-2">
                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Ocupación Total</span>
-                    <span class="text-xs font-black text-slate-600">{{ item.bloques.0.pct }}%</span>
+                    <span class="text-xs font-black text-slate-350">{{ item.bloques.0.pct }}%</span>
                 </div>
-                <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div class="h-full bg-slate-300 rounded-full" style="width: {{ item.bloques.0.pct }}%"></div>
+                <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div class="h-full bg-slate-500 rounded-full" style="width: {{ item.bloques.0.pct }}%"></div>
                 </div>
             </div>
         </div>
@@ -114,12 +210,12 @@
     </div>
     {% else %}
     <!-- Estado Vacío -->
-    <div class="bg-white/80 backdrop-blur-xl border border-white/50 rounded-[2.5rem] p-20 text-center shadow-sm">
-        <div class="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <i class="bi bi-calendar-x text-5xl text-slate-300"></i>
+    <div class="glass-card rounded-[2.5rem] p-16 sm:p-20 text-center border border-white/10 shadow-lg">
+        <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6 border border-white/10">
+            <i class="bi bi-calendar-x text-4xl text-slate-400"></i>
         </div>
-        <h3 class="text-2xl font-black text-slate-800 mb-2">No hay turnos disponibles</h3>
-        <p class="text-slate-500 font-medium">Por el momento no se han habilitado inspecciones para su parroquia.</p>
+        <h3 class="text-2xl font-black text-white mb-2">No hay turnos disponibles</h3>
+        <p class="text-slate-350 font-medium">Por el momento no se han habilitado inspecciones para su parroquia.</p>
     </div>
     {% endif %}
 
@@ -127,47 +223,48 @@
 
 </div>
 
-<!-- MODAL DE CONFIRMACIÓN (Apple Style) -->
+<!-- MODAL DE CONFIRMACIÓN (Apple Style - Dark Glass Theme) -->
 <div id="modal_agendar" class="fixed inset-0 z-[100] hidden">
-    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-md"></div>
-    <div class="absolute inset-0 flex items-center justify-center p-4">
-        <div class="bg-white rounded-[3rem] w-full max-w-lg overflow-hidden shadow-2xl border border-white/20 animate-in fade-in zoom-in duration-300">
-            <form method="POST" class="p-10">
+    <!-- Click on the premium backdrop closes the modal -->
+    <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-md cursor-pointer" onclick="cerrarModal()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="glass-card rounded-[3rem] w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-300 pointer-events-auto border border-white/10">
+            <form method="POST" class="p-8 sm:p-10">
                 {% csrf_token %}
                 <input type="hidden" name="agenda_id" id="modal_agenda_id">
                 <input type="hidden" name="bloque" id="modal_bloque_id">
                 <input type="hidden" name="local_id" value="{{ local.id }}">
 
-                <div class="text-center mb-10">
-                    <div class="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm">
-                        <i class="bi bi-calendar-check text-4xl"></i>
+                <div class="text-center mb-8">
+                    <!-- Apple squircle icon: Red flat color -->
+                    <div class="apple-icon-wrapper apple-squircle sq-red w-16 h-16 flex items-center justify-center mx-auto mb-6 shadow-lg text-white">
+                        <i class="bi bi-calendar-check text-3xl"></i>
                     </div>
-                    <h3 class="text-3xl font-black text-slate-800 tracking-tight">Confirmar Turno</h3>
-                    <div class="font-black text-slate-800 text-2xl tracking-tight mt-4" id="modal_fecha_txt"></div>
-                    <div class="font-black text-blue-600 text-lg mt-1" id="modal_bloque_txt"></div>
+                    <h3 class="text-3xl font-black text-white tracking-tight">Confirmar Turno</h3>
+                    <div class="font-black text-white text-2xl tracking-tight mt-4" id="modal_fecha_txt"></div>
+                    <div class="font-black text-red-400 text-lg mt-1" id="modal_bloque_txt"></div>
                 </div>
 
                 <div class="space-y-6">
                     <div>
                         <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Teléfono de Contacto</label>
                         <input type="tel" name="telefono" required 
-                               class="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-slate-800 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none"
+                               class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl font-bold text-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none"
                                value="{{ local.propietario.perfil.telefono }}">
                     </div>
                     <div>
                         <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Referencia de Ubicación</label>
                         <textarea name="referencia" rows="2" required
-                                  class="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-slate-800 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none resize-none">{{ local.referencia_ubicacion }}</textarea>
+                                  class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl font-bold text-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none resize-none">{{ local.referencia_ubicacion }}</textarea>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4 mt-10">
+                <div class="grid grid-cols-2 gap-4 mt-8">
                     <button type="button" onclick="cerrarModal()" 
-                            class="py-4 rounded-2xl text-lg font-black text-slate-500 bg-slate-100 hover:bg-slate-200 transition-all">
+                            class="py-4 rounded-2xl text-lg font-black text-slate-300 bg-white/10 hover:bg-white/20 transition-all border border-white/10 active:scale-95">
                         Cancelar
                     </button>
-                    <button type="submit" 
-                            class="py-4 rounded-2xl text-lg font-black text-white bg-gradient-to-r from-red-500 to-red-600 shadow-[0_8px_20px_rgba(239,68,68,0.3)] hover:scale-[1.02] active:scale-95 transition-all">
+                    <button type="submit" class="btn-confirmar-solid">
                         Confirmar
                     </button>
                 </div>
@@ -187,6 +284,19 @@
 
     function cerrarModal() {
         document.getElementById('modal_agendar').classList.add('hidden');
+    }
+
+    function filterDates(value) {
+        const cards = document.querySelectorAll('.date-card-item');
+        cards.forEach(card => {
+            if (value === 'all' || card.id === value) {
+                card.style.display = 'block';
+                card.classList.remove('animate-out', 'fade-out');
+                card.classList.add('animate-in', 'fade-in', 'duration-300');
+            } else {
+                card.style.display = 'none';
+            }
+        });
     }
 </script>
 {% endblock %}

@@ -1,82 +1,253 @@
-{% extends 'base.html' %}
+{% extends 'base_citizen.html' %}
 {% load static %}
 {% block title %}Mi Portal - Cuerpo de Bomberos{% endblock %}
 
 {% block content %}
 
-<!-- 1. ENCABEZADO (Estilo Apple Glassmorphism) -->
-<div class="bg-white/80 backdrop-blur-xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-[2.5rem] p-8 mb-8 flex flex-col md:flex-row justify-between items-center gap-6">
-    <div class="flex items-center gap-6">
-        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-brand-red to-red-600 flex items-center justify-center text-white text-4xl font-bold shadow-[0_8px_20px_rgba(239,68,68,0.3)]">
-            {{ user.first_name|first }}
+<!-- 1. ENCABEZADO (Estilo Apple Glassmorphism - Obsidian Theme) -->
+<div class="glass-card rounded-[2.5rem] p-6 sm:p-8 mb-8 flex flex-col sm:flex-row justify-between items-center gap-6">
+    <div class="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left w-full">
+        <!-- Apple Squircle Avatar (Flat Red with Hover Glow Lighting) -->
+        <div class="hover-card-grow shrink-0">
+            <div class="apple-icon-wrapper apple-squircle sq-red flex items-center justify-center text-white text-3xl font-black shadow-[0_10px_25px_rgba(239,68,68,0.3)] w-16 h-16 sm:w-20 sm:h-20">
+                {{ user.first_name|first }}
+            </div>
         </div>
         <div>
-            <h1 class="text-4xl md:text-5xl font-black text-slate-800 tracking-tight">Hola, {{ user.first_name }}</h1>
-            <p class="text-lg text-slate-500 mt-2 font-medium">Bienvenido al portal ciudadano.</p>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight leading-none">
+                Hola, <span class="text-gradient-animate block sm:inline font-extrabold">{{ user.first_name }} {{ user.last_name }}</span>
+            </h1>
+            <p class="text-sm sm:text-base md:text-lg text-slate-350 mt-2 font-semibold">Bienvenido a su centro de control ciudadano.</p>
         </div>
     </div>
 </div>
+
+<!-- HERO QUICK ACTION CARD (Enlarged Scheduling Button as primary visual anchor) -->
+<div class="glass-card rounded-[2.5rem] p-6 sm:p-8 mb-8 relative overflow-hidden border border-red-500/20 shadow-[0_20px_50px_rgba(239,68,68,0.15)] hover-card-grow">
+    <!-- Glowing red background blobs for visual highlight -->
+    <div class="absolute -right-20 -top-20 w-60 h-60 bg-red-650/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -left-20 -bottom-20 w-60 h-60 bg-red-650/10 rounded-full blur-3xl pointer-events-none"></div>
+    
+    <div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-6">
+        <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left w-full md:w-auto">
+            <!-- Large Apple style red pulsing squircle centered on mobile -->
+            <div class="apple-icon-wrapper apple-squircle sq-red w-16 h-16 flex items-center justify-center shrink-0 text-white shadow-lg shadow-red-500/25 mx-auto sm:mx-0">
+                <i class="bi bi-calendar2-plus-fill text-3xl"></i>
+            </div>
+            <div class="flex-grow">
+                <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">Agendar Inspección de Bomberos</h2>
+                <p class="text-xs sm:text-sm text-slate-350 mt-1.5 font-medium leading-relaxed">Obtenga su permiso de funcionamiento agendando una cita de inspección para cualquiera de sus locales.</p>
+            </div>
+        </div>
+        
+        <!-- Massive visual anchor action button with glowing aura (Responsive padding and centering) -->
+        <a href="#tus-establecimientos" class="btn-agendar-glow w-full sm:w-auto shrink-0 flex items-center justify-center gap-2 text-sm sm:text-base md:text-lg px-5 sm:px-8 py-3 sm:py-5 rounded-2xl font-black whitespace-nowrap">
+            <i class="bi bi-calendar2-check-fill text-lg sm:text-xl md:text-2xl"></i> AGENDAR AHORA
+        </a>
+    </div>
+</div>
+
+<!-- 1.5 SECCIÓN DE TRACKING EN VIVO (Solo el día de la inspección) -->
+{% if turno_hoy %}
+<div class="mb-10 animate-fade-in-up">
+    <!-- Premium Glassmorphic Obsidian Console matching Dark Mode details -->
+    <div class="bg-slate-950/95 border border-white/10 rounded-[2.5rem] p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-md">
+        <!-- Ambient Glowing Blobs for Obsidian Depth -->
+        <div class="absolute top-1/4 left-1/4 w-72 h-72 bg-red-600/10 rounded-full blur-3xl blob-animate pointer-events-none"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-72 h-72 bg-blue-600/10 rounded-full blur-3xl blob-animate pointer-events-none" style="animation-delay: -3s;"></div>
+
+        <div class="relative z-10">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
+                <div class="flex items-center gap-4 flex-1">
+                    <!-- Apple flat tracking squircle with hover glow lighting -->
+                    <div class="apple-icon-wrapper apple-squircle sq-red w-14 h-14 flex items-center justify-center shadow-lg shadow-red-500/20 text-white shrink-0">
+                        <i class="bi bi-geo-fill text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-white tracking-tight">Seguimiento en Vivo</h2>
+                        <p class="text-slate-400 font-semibold mt-1">Su inspección para <span class="text-gradient-animate font-bold">{{ turno_hoy.establecimiento.nombre_comercial }}</span> es hoy.</p>
+                    </div>
+                </div>
+                <div class="bg-white/5 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/10 shrink-0">
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-black mb-1 text-center">Su lugar en la ruta</p>
+                    <p class="text-3xl font-black text-white text-center">#{{ turno_hoy.posicion_ruta|default:"--" }}</p>
+                </div>
+            </div>
+
+            <!-- BARRA DE ESTADOS PREMIUM (High-tech Glowing Tube) -->
+            <div class="relative py-12 px-2 sm:px-6">
+                <div class="absolute top-1/2 left-0 w-full h-2 bg-slate-900 border border-white/5 -translate-y-1/2 rounded-full overflow-hidden">
+                    <div id="progress-line" class="h-full bg-red-650 shadow-[0_0_15px_rgba(239,68,68,0.7)] transition-all duration-1000" style="width: 25%;"></div>
+                </div>
+                
+                <div class="flex justify-between relative z-20">
+                    <!-- HITO 1: CONFIRMADO -->
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="w-12 h-12 rounded-full border-4 border-slate-950 bg-red-600 flex items-center justify-center shadow-[0_0_20px_rgba(204,0,0,0.6)] text-white transition-all duration-300 transform hover:scale-110">
+                            <i class="bi bi-check-lg text-lg"></i>
+                        </div>
+                        <span class="text-[10px] font-black text-white uppercase tracking-wider">Confirmado</span>
+                    </div>
+
+                    <!-- HITO 2: EN CAMINO -->
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="w-12 h-12 rounded-full border-4 border-slate-950 {% if turno_hoy.ultimo_evento.tipo_evento == 'DESPACHO' or turno_hoy.ultimo_evento.tipo_evento == 'ARRIBO' or turno_hoy.ultimo_evento.tipo_evento == 'INICIO' %}bg-red-600 shadow-[0_0_20px_rgba(204,0,0,0.6)] text-white{% else %}bg-slate-800 border-white/10 text-slate-500{% endif %} flex items-center justify-center transition-all duration-500 transform hover:scale-110">
+                            <i class="bi bi-truck text-lg"></i>
+                        </div>
+                        <span class="text-[10px] font-black {% if turno_hoy.ultimo_evento.tipo_evento == 'DESPACHO' or turno_hoy.ultimo_evento.tipo_evento == 'ARRIBO' or turno_hoy.ultimo_evento.tipo_evento == 'INICIO' %}text-white{% else %}text-slate-500{% endif %} uppercase tracking-wider">En Camino</span>
+                    </div>
+
+                    <!-- HITO 3: EN SITIO -->
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="w-12 h-12 rounded-full border-4 border-slate-950 {% if turno_hoy.ultimo_evento.tipo_evento == 'ARRIBO' or turno_hoy.ultimo_evento.tipo_evento == 'INICIO' %}bg-red-600 shadow-[0_0_20px_rgba(204,0,0,0.6)] text-white{% else %}bg-slate-800 border-white/10 text-slate-500{% endif %} flex items-center justify-center transition-all duration-500 transform hover:scale-110">
+                            <i class="bi bi-geo-alt-fill text-lg"></i>
+                        </div>
+                        <span class="text-[10px] font-black {% if turno_hoy.ultimo_evento.tipo_evento == 'ARRIBO' or turno_hoy.ultimo_evento.tipo_evento == 'INICIO' %}text-white{% else %}text-slate-500{% endif %} uppercase tracking-wider">En Sitio</span>
+                    </div>
+
+                    <!-- HITO 4: FINALIZADO -->
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="w-12 h-12 rounded-full border-4 border-slate-950 {% if turno_hoy.ultimo_evento.tipo_evento == 'FINALIZACION' %}bg-red-600 shadow-[0_0_20px_rgba(204,0,0,0.6)] text-white{% else %}bg-slate-800 border-white/10 text-slate-500{% endif %} flex items-center justify-center transition-all duration-500 transform hover:scale-110">
+                            <i class="bi bi-flag-fill text-lg"></i>
+                        </div>
+                        <span class="text-[10px] font-black {% if turno_hoy.ultimo_evento.tipo_evento == 'FINALIZACION' %}text-white{% else %}text-slate-500{% endif %} uppercase tracking-wider">Finalizado</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INFO DEL EQUIPO -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                <!-- Plate 1: Inspector/Team -->
+                <div class="p-6 bg-white/5 border border-white/10 rounded-3xl flex items-center gap-4 transition-colors hover:bg-white/[0.08] hover-card-grow">
+                    <div class="apple-icon-wrapper apple-squircle sq-blue w-14 h-14 flex items-center justify-center border border-white/10 shrink-0 text-white">
+                        <i class="bi bi-person-badge text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 uppercase font-black tracking-widest">Equipo Asignado</p>
+                        <p class="text-base font-black text-white mt-0.5">{{ turno_hoy.inspector.get_full_name|default:"Por asignar" }}</p>
+                        {% for asis in turno_hoy.asistentes.all %}
+                        <p class="text-xs text-slate-350 font-semibold mt-0.5"><i class="bi bi-person-plus text-[10px] text-slate-500 mr-1"></i>{{ asis.get_full_name }}</p>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Plate 2: Status -->
+                <div class="p-6 bg-red-950/20 border border-red-500/20 rounded-3xl flex items-center gap-4 transition-colors hover:bg-red-950/30 hover-card-grow">
+                    <div class="apple-icon-wrapper apple-squircle sq-red w-14 h-14 flex items-center justify-center border border-red-500/25 shrink-0 text-white">
+                        <i class="bi bi-broadcast text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-red-400 uppercase font-black tracking-widest">Estado de Inspección</p>
+                        <p class="text-base font-black text-white mt-0.5">
+                            {% if not turno_hoy.ultimo_evento %}
+                                Esperando salida de estación
+                            {% else %}
+                                {{ turno_hoy.ultimo_evento.get_tipo_evento_display }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const estado = "{{ turno_hoy.ultimo_evento.tipo_evento|default:'CONFIRMADO' }}";
+        const line = document.getElementById('progress-line');
+        if (line) {
+            const widths = {
+                'CONFIRMADO': '12.5%',
+                'DESPACHO': '37.5%',
+                'ARRIBO': '62.5%',
+                'INICIO': '87.5%',
+                'FINALIZACION': '100%'
+            };
+            line.style.width = widths[estado] || '12.5%';
+        }
+    });
+</script>
+{% endif %}
 
 <!-- 2. GRID PRINCIPAL -->
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
     
     <!-- COLUMNA 1: TUS ESTABLECIMIENTOS -->
     <div class="space-y-6">
-        <div class="bg-white/80 backdrop-blur-xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-[2.5rem] p-8">
-            <h2 class="text-2xl font-black text-slate-800 mb-8 flex items-center gap-3 tracking-tight">
-                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
-                    <i class="bi bi-shop text-2xl"></i>
+        <div class="glass-card rounded-[2.5rem] p-6 sm:p-8">
+            <h2 id="tus-establecimientos" class="text-2xl font-black text-white mb-8 flex items-center gap-3 tracking-tight scroll-mt-24">
+                <!-- Flat category squircle with hover glow lighting: Cyan -->
+                <div class="apple-icon-wrapper apple-squircle sq-cyan w-12 h-12 flex items-center justify-center">
+                    <i class="bi bi-shop text-xl"></i>
                 </div>
                 Tus Establecimientos
             </h2>
 
             <div class="space-y-6">
                 {% for local in locales %}
-                <div class="bg-white/60 backdrop-blur-md border border-slate-200/60 rounded-[2rem] p-6 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all">
+                <!-- Business card with hover grow animation and clean glass border -->
+                <div class="hover-card-grow bg-white/5 border border-white/10 rounded-[2rem] p-6 shadow-sm hover:shadow-[0_12px_40px_rgba(0,0,0,0.2)] hover:bg-white/10 transition-all">
                     
-                    <div class="flex items-start gap-5 mb-6">
-                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 flex items-center justify-center border border-blue-200/50 shadow-inner shrink-0">
-                            <i class="bi bi-shop text-3xl"></i>
+                    <div class="flex items-start gap-4 mb-6">
+                        <!-- Flat category squircle with hover glow lighting: Teal -->
+                        <div class="apple-icon-wrapper apple-squircle sq-teal flex items-center justify-center w-14 h-14 shrink-0">
+                            <i class="bi bi-shop text-2xl"></i>
                         </div>
                         <div>
-                            <h3 class="font-black text-slate-800 text-2xl leading-tight mb-1">{{ local.nombre_comercial }}</h3>
-                            <p class="text-sm text-slate-500 font-bold tracking-widest uppercase">RUC: {{ local.propietario.perfil.ruc }}</p>
+                            <h3 class="font-black text-white text-xl leading-snug mb-1">{{ local.nombre_comercial }}</h3>
+                            <div class="inline-flex items-center bg-white/10 px-3 py-1 rounded-full border border-white/10 text-[10px] font-black text-slate-350 uppercase tracking-widest mt-1">RUC: {{ local.propietario.perfil.ruc }}</div>
                         </div>
                     </div>
                     
                     {% if not local.ubicacion_verificada %}
-                    <div class="bg-amber-50/80 backdrop-blur-sm border border-amber-200/50 p-5 rounded-2xl mb-6 flex items-start gap-4">
-                        <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                            <i class="bi bi-exclamation-triangle-fill text-xl text-amber-500"></i>
+                    <div class="bg-amber-500/10 border border-amber-500/20 p-5 rounded-2xl mb-6 flex items-start gap-4 shadow-inner hover-card-grow">
+                        <!-- Flat category squircle with hover glow lighting: Amber -->
+                        <div class="apple-icon-wrapper apple-squircle sq-amber w-10 h-10 flex items-center justify-center shrink-0">
+                            <i class="bi bi-exclamation-triangle-fill text-base"></i>
                         </div>
                         <div>
-                            <h4 class="font-bold text-lg text-amber-900 mb-1">Falta ubicar en el mapa</h4>
-                            <p class="text-sm text-amber-800/80">Es obligatorio indicar dónde está su local para agendar inspecciones.</p>
+                            <h4 class="font-black text-amber-450 text-sm mb-0.5">Falta ubicar en el mapa</h4>
+                            <p class="text-xs text-amber-200/80 font-medium">Es obligatorio indicar dónde está su local para agendar inspecciones.</p>
                         </div>
                     </div>
-                    <a href="{% url 'verificar_ubicacion' local.id %}" class="w-full block text-center bg-gradient-to-r from-amber-400 to-amber-500 text-white font-black text-xl py-4 rounded-2xl shadow-[0_8px_20px_rgba(245,158,11,0.3)] hover:scale-[1.02] active:scale-95 transition-all mb-4 border border-amber-300/50">
-                        <i class="bi bi-geo-alt-fill mr-2"></i> Completar Mapa
+                    
+                    <!-- Flat amber opacity base, turns solid amber and glows on hover -->
+                    <a href="{% url 'verificar_ubicacion' local.id %}" class="w-full flex items-center justify-center gap-2 bg-amber-500/10 border border-amber-500/25 text-amber-400 group-hover:bg-amber-500 group-hover:text-white group-hover:border-amber-550 group-hover:shadow-[0_0_20px_rgba(245,158,11,0.65)] hover:bg-amber-500 hover:text-white hover:border-amber-550 hover:shadow-[0_0_20px_rgba(245,158,11,0.65)] group-hover:scale-[1.02] hover:scale-[1.02] active:scale-95 transition-all duration-300 font-black text-base py-4 rounded-2xl">
+                        <i class="bi bi-geo-alt-fill text-lg"></i> Completar Mapa
                     </a>
+                    {% elif local.aprobado_este_ano %}
+                    <div class="mb-4 bg-emerald-500/10 border border-emerald-500/20 p-5 rounded-2xl flex items-start gap-4 shadow-sm">
+                        <!-- Flat category squircle with hover glow lighting: Emerald -->
+                        <div class="apple-icon-wrapper apple-squircle sq-emerald w-10 h-10 flex items-center justify-center shrink-0">
+                            <i class="bi bi-patch-check-fill text-lg text-emerald-450"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-emerald-400 text-sm mb-0.5">Inspección Aprobada ({{ today.year }})</h4>
+                            <p class="text-xs text-emerald-200/80 font-medium leading-relaxed">Su establecimiento ya cuenta con una inspección técnica aprobada. Su permiso de funcionamiento está vigente hasta el 31 de diciembre de {{ today.year }}.</p>
+                        </div>
+                    </div>
                     {% else %}
-                    <div class="relative group">
-                        <div class="absolute -inset-1 bg-gradient-to-r from-red-500 to-red-600 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
-                        <a href="{% url 'agendar_turno' %}?local_id={{ local.id }}" class="relative w-full flex items-center justify-center gap-3 bg-gradient-to-r from-red-500 to-red-600 text-white text-xl font-black py-5 rounded-2xl shadow-[0_8px_30px_rgba(239,68,68,0.3)] hover:scale-[1.02] active:scale-95 transition-all mb-4 border border-red-400/50">
-                            <i class="bi bi-calendar2-check-fill text-2xl animate-pulse"></i> AGENDAR INSPECCIÓN
+                    <div class="mb-4">
+                        <!-- Highly visual solid red agendar button with active shadows and scaling -->
+                        <a href="{% url 'agendar_turno' %}?local_id={{ local.id }}" class="btn-agendar-glow w-full flex items-center justify-center gap-2 text-xs sm:text-sm md:text-base font-black py-3 sm:py-4 rounded-2xl">
+                            <i class="bi bi-calendar2-check-fill text-lg sm:text-xl md:text-2xl"></i> AGENDAR INSPECCIÓN
                         </a>
                     </div>
                     {% endif %}
 
-                    <a href="{% url 'detalle_local_ciudadano' local.id %}" class="w-full flex items-center justify-center gap-2 bg-blue-50/80 backdrop-blur-sm border border-blue-200/50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 text-lg font-bold py-4 rounded-2xl transition-all shadow-sm">
-                        <i class="bi bi-file-earmark-text-fill"></i> Ver Ficha del Local
+                    <!-- Custom frosted glass button with elegant glow transition -->
+                    <a href="{% url 'detalle_local_ciudadano' local.id %}" class="relative w-full flex items-center justify-center gap-2 bg-white/10 border border-white/15 text-white hover:bg-white/20 hover:border-white/25 text-sm font-black py-3.5 rounded-2xl transition-all duration-300 shadow-sm hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-95 overflow-hidden group">
+                        <i class="bi bi-file-earmark-text-fill text-base text-red-500"></i> Ver Ficha del Local
                     </a>
                 </div>
                 {% empty %}
-                <div class="text-center py-12 px-4 bg-slate-50/50 rounded-[2rem] border border-dashed border-slate-300/50">
-                    <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="bi bi-inbox text-4xl text-slate-300"></i>
+                <div class="text-center py-12 px-4 bg-white/5 rounded-[2rem] border border-dashed border-white/10">
+                    <div class="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="bi bi-inbox text-4xl text-slate-400"></i>
                     </div>
-                    <h3 class="text-2xl font-bold text-slate-700">Sin establecimientos</h3>
-                    <p class="text-base text-slate-500 mt-2">Acérquese a nuestras oficinas para el registro inicial.</p>
+                    <h3 class="text-2xl font-bold text-white">Sin establecimientos</h3>
+                    <p class="text-base text-slate-400 mt-2">Acérquese a nuestras oficinas para el registro inicial.</p>
                 </div>
                 {% endfor %}
             </div>
@@ -85,98 +256,104 @@
 
     <!-- COLUMNA 2: TUS TRÁMITES -->
     <div class="space-y-6">
-        <div class="bg-white/80 backdrop-blur-xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-[2.5rem] p-8">
-            <h2 class="text-2xl font-black text-slate-800 mb-8 flex items-center gap-3 tracking-tight">
-                <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600">
-                    <i class="bi bi-card-checklist text-2xl"></i>
+        <div class="glass-card rounded-[2.5rem] p-6 sm:p-8">
+            <h2 class="text-2xl font-black text-white mb-8 flex items-center gap-3 tracking-tight">
+                <!-- Flat category squircle with hover glow lighting: Emerald -->
+                <div class="apple-icon-wrapper apple-squircle sq-emerald w-12 h-12 flex items-center justify-center">
+                    <i class="bi bi-card-checklist text-xl"></i>
                 </div>
                 Estado de Trámites
             </h2>
 
-            <div class="flex bg-slate-100/80 backdrop-blur-md p-1.5 rounded-[1.25rem] mb-8 border border-slate-200/50 shadow-inner">
-                <button onclick="switchTab('activos')" id="tab-activos" class="flex-1 py-3 text-sm sm:text-base font-black rounded-xl text-slate-800 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.05)] transition-all">
-                    Pendientes {% if turnos_activos %}<span class="bg-red-500 text-white px-2 py-0.5 rounded-full text-xs ml-1">{{ turnos_activos|length }}</span>{% endif %}
+            <!-- iOS Segmented Control Tab bar -->
+            <div class="flex bg-white/5 p-1 rounded-2xl mb-8 border border-white/10 shadow-inner">
+                <button onclick="switchTab('activos')" id="tab-activos" class="flex-1 py-3 text-sm font-black rounded-xl text-white bg-white/10 shadow-[0_4px_15px_rgba(0,0,0,0.2)] border border-white/10 transition-all">
+                    Pendientes {% if turnos_activos %}<span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] ml-1">{{ turnos_activos|length }}</span>{% endif %}
                 </button>
-                <button onclick="switchTab('historial')" id="tab-historial" class="flex-1 py-3 text-sm sm:text-base font-bold rounded-xl text-slate-500 hover:text-slate-700 transition-all">
+                <button onclick="switchTab('historial')" id="tab-historial" class="flex-1 py-3 text-sm font-bold text-slate-400 hover:text-white transition-all">
                     Historial
                 </button>
             </div>
 
+            <!-- TAB PENDIENTES -->
             <div id="content-activos">
                 {% if turnos_activos %}
                     <div class="space-y-5">
                     {% for turno in turnos_activos %}
-                        <div class="bg-white/60 backdrop-blur-md border border-slate-200/60 rounded-[2rem] p-6 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all relative overflow-hidden">
+                        <div class="hover-card-grow bg-white/5 border border-white/10 rounded-[2rem] p-6 shadow-sm hover:shadow-[0_12px_40px_rgba(0,0,0,0.2)] hover:bg-white/10 transition-all relative overflow-hidden">
                             
-                            <div class="absolute top-0 right-0 px-5 py-2 font-black text-xs uppercase tracking-widest rounded-bl-2xl shadow-sm">
+                            <div class="absolute top-0 right-0">
                                 {% if turno.estado == 'CONFIRMADO' %}
-                                    <div class="bg-emerald-500 text-white px-3 py-1 rounded-bl-xl">Programado</div>
+                                    <div class="bg-emerald-500/10 text-emerald-400 border-l border-b border-emerald-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl">Programado</div>
                                 {% elif turno.estado == 'PENDIENTE' %}
-                                    <div class="bg-amber-400 text-amber-900 px-3 py-1 rounded-bl-xl">En Revisión</div>
+                                    <div class="bg-amber-500/10 text-amber-400 border-l border-b border-amber-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl">En Revisión</div>
                                 {% elif turno.estado == 'EJECUTADA' %}
-                                    <div class="bg-indigo-500 text-white px-3 py-1 rounded-bl-xl">En Informe</div>
+                                    <div class="bg-indigo-500/10 text-indigo-400 border-l border-b border-indigo-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl">En Informe</div>
                                 {% endif %}
                             </div>
                             
-                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 mt-3">Local</p>
-                            <h3 class="text-2xl font-black text-slate-800 mb-5">{{ turno.establecimiento.nombre_comercial }}</h3>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 mt-3">Establecimiento</p>
+                            <h3 class="text-xl font-black text-white mb-5 leading-snug">{{ turno.establecimiento.nombre_comercial }}</h3>
                             
-                            <div class="bg-white/80 backdrop-blur-sm p-4 rounded-2xl flex items-center gap-4 mb-6 border border-slate-200/50 shadow-sm">
-                                <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center shrink-0">
-                                    <i class="bi bi-calendar-event text-2xl text-red-500"></i>
+                            <div class="bg-white/5 p-4 rounded-2xl flex items-center gap-4 mb-6 border border-white/10 shadow-inner">
+                                <!-- Flat category squircle with hover glow lighting: Red -->
+                                <div class="apple-icon-wrapper apple-squircle sq-red w-12 h-12 flex items-center justify-center shrink-0 text-white">
+                                    <i class="bi bi-calendar-event text-lg"></i>
                                 </div>
                                 <div>
-                                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-0.5">Fecha Asignada</p>
-                                    <p class="text-lg font-black text-slate-800">{{ turno.agenda.fecha|date:"l, d \d\e F" }}</p>
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Fecha Asignada</p>
+                                    <p class="text-base font-black text-white leading-none">{{ turno.agenda.fecha|date:"l, d \d\e F" }}</p>
                                 </div>
                             </div>
                             
                             <div class="flex flex-col sm:flex-row gap-3">
                                 {% if turno.puede_cancelar %}
-                                <a href="{% url 'cancelar_turno' turno.id %}" onclick="return confirm('¿Está seguro de cancelar esta inspección?')" class="flex-1 bg-red-50 text-red-600 hover:bg-red-100 font-bold py-3 rounded-xl text-center transition-all border border-red-100">
+                                <a href="{% url 'cancelar_turno' turno.id %}" onclick="return confirm('¿Está seguro de cancelar esta inspección?')" class="flex-1 bg-red-950/20 text-red-400 hover:bg-red-950/40 border border-red-500/20 font-bold py-3 rounded-xl text-center transition-all">
                                     <i class="bi bi-x-circle mr-1"></i> Cancelar Cita
                                 </a>
                                 {% endif %}
-                                <button onclick="verDetalles('{{ turno.id }}')" class="flex-1 bg-slate-800 text-white hover:bg-slate-900 font-bold py-3 rounded-xl transition-all shadow-md">
-                                    <i class="bi bi-info-circle mr-1"></i> Detalles
+                                <button onclick="verDetalles('{{ turno.id }}')" class="flex-1 bg-white/10 hover:bg-white/20 text-white border border-white/15 font-black py-3 rounded-xl transition-all duration-300 shadow-md hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-95">
+                                    <i class="bi bi-info-circle mr-1 text-red-500"></i> Ver Detalles
                                 </button>
                             </div>
                         </div>
                     {% endfor %}
                     </div>
                 {% else %}
-                    <div class="text-center py-12 px-4 bg-slate-50/50 rounded-[2rem] border border-dashed border-slate-300/50">
-                        <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <div class="text-center py-12 px-4 bg-white/5 rounded-[2rem] border border-dashed border-white/10">
+                        <div class="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4">
                             <i class="bi bi-check-circle text-4xl text-emerald-400"></i>
                         </div>
-                        <h3 class="text-xl font-bold text-slate-700">Todo al día</h3>
-                        <p class="text-sm text-slate-500 mt-2">Use el botón en sus locales para agendar inspecciones.</p>
+                        <h3 class="text-xl font-bold text-white">Todo al día</h3>
+                        <p class="text-sm text-slate-400 mt-2">Use el botón en sus locales para agendar inspecciones.</p>
                     </div>
                 {% endif %}
             </div>
 
+            <!-- TAB HISTORIAL (Con Paginación de 5 elementos) -->
             <div id="content-historial" class="hidden">
                 <div class="space-y-4">
                     {% for turno in historial %}
-                    <div onclick="verDetalles('{{ turno.id }}')" class="bg-white/60 backdrop-blur-sm border border-slate-200/50 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm hover:bg-slate-50/80 transition-all cursor-pointer hover:scale-[1.01]">
-                        <div class="flex items-center gap-4">
-                            <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+                    <div onclick="verDetalles('{{ turno.id }}')" class="historial-item bg-white/5 border border-white/10 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm hover:bg-white/10 transition-all cursor-pointer hover:scale-[1.01] hover-card-grow">
+                        <div class="flex items-center gap-4 flex-1 min-w-0">
+                            <!-- Flat category squircle with hover glow lighting: Slate -->
+                            <div class="apple-icon-wrapper apple-squircle sq-slate w-10 h-10 flex items-center justify-center text-slate-200 shrink-0">
                                 <i class="bi bi-shop"></i>
                             </div>
-                            <div>
-                                <p class="text-lg font-black text-slate-800 leading-tight">{{ turno.establecimiento.nombre_comercial }}</p>
-                                <p class="text-sm text-slate-500 font-medium mt-0.5"><i class="bi bi-calendar3 mr-1"></i> {{ turno.agenda.fecha|date:"d M Y" }}</p>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-lg font-black text-white leading-tight truncate">{{ turno.establecimiento.nombre_comercial }}</p>
+                                <p class="text-sm text-slate-400 font-medium mt-0.5"><i class="bi bi-calendar3 mr-1 text-red-500"></i> {{ turno.agenda.fecha|date:"d M Y" }}</p>
                             </div>
                         </div>
-                        <div class="shrink-0">
+                        <div class="flex-grow-0 shrink-0 max-w-full">
                             {% if turno.estado == 'REPROBADO' %}
-                                <span class="bg-red-50 text-red-600 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full border border-red-100">Reprobado</span>
+                                <span class="bg-red-500/10 text-red-400 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full border border-red-500/20 whitespace-normal block text-center leading-snug">Reprobado</span>
                             {% elif turno.estado == 'TERMINADO' %}
-                                <span class="bg-emerald-50 text-emerald-600 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full border border-emerald-100">Finalizado</span>
+                                <span class="bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full border border-emerald-500/20 whitespace-normal block text-center leading-snug">Finalizado</span>
                             {% elif turno.estado == 'RECHAZADO' %}
-                                <span class="bg-slate-100 text-slate-600 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full">Rechazado</span>
+                                <span class="bg-slate-800/80 text-slate-400 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full border border-slate-700/50 whitespace-normal block text-center leading-snug">Rechazado</span>
                             {% else %}
-                                <span class="bg-slate-100 text-slate-600 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full">{{ turno.get_estado_display }}</span>
+                                <span class="bg-slate-850/90 text-slate-300 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full border border-slate-700/50 whitespace-normal block text-center leading-snug max-w-[200px] sm:max-w-xs break-words">{{ turno.get_estado_display }}</span>
                             {% endif %}
                         </div>
                     </div>
@@ -184,32 +361,58 @@
                     <div class="text-center py-10 text-slate-400 text-sm font-medium">No hay historial de inspecciones previas.</div>
                     {% endfor %}
                 </div>
+
+                <!-- Historial Minimalist Apple Pagination Bar -->
+                <div id="historial-pagination" class="flex justify-between items-center mt-6 pt-4 border-t border-white/10 hidden">
+                    <button type="button" onclick="changeHistorialPage(-1)" id="btn-hist-prev" class="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-black transition-all border border-white/10 disabled:opacity-30 disabled:pointer-events-none active:scale-95 flex items-center gap-1">
+                        <i class="bi bi-chevron-left"></i> Anterior
+                    </button>
+                    <span class="text-xs font-black text-slate-450 tracking-wider" id="historial-page-info">Página 1 de 1</span>
+                    <button type="button" onclick="changeHistorialPage(1)" id="btn-hist-next" class="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-black transition-all border border-white/10 disabled:opacity-30 disabled:pointer-events-none active:scale-95 flex items-center gap-1">
+                        Siguiente <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
             </div>
-            
         </div>
 
         <!-- AYUDA / SOPORTE -->
-        <div class="bg-white/80 backdrop-blur-xl border border-white/50 rounded-[2.5rem] p-8 text-center shadow-[0_8px_30px_rgb(0,0,0,0.08)] relative overflow-hidden">
-            <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-blue-100/50 rounded-full blur-2xl"></div>
-            <div class="absolute bottom-0 left-0 -ml-8 -mb-8 w-32 h-32 bg-purple-100/50 rounded-full blur-2xl"></div>
+        <div class="glass-card rounded-[2.5rem] p-8 text-center relative overflow-hidden">
+            <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl"></div>
+            <div class="absolute bottom-0 left-0 -ml-8 -mb-8 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl"></div>
             
-            <h3 class="text-xl font-black text-slate-800 mb-2 relative z-10">¿Necesita ayuda?</h3>
-            <p class="text-sm text-slate-500 mb-6 relative z-10">Si tiene problemas con el sistema, comuníquese con nuestra central.</p>
-            <div class="bg-slate-50/80 backdrop-blur-sm rounded-2xl p-5 flex flex-col sm:flex-row justify-center gap-6 border border-slate-200/50 relative z-10 shadow-sm mb-6">
-                <div>
-                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Soporte Telefónico</p>
-                    <p class="text-xl font-black text-blue-600 mt-1">(06) 298-0000</p>
+            <h3 class="text-xl font-black text-white mb-2 relative z-10">¿Necesita ayuda?</h3>
+            <p class="text-sm text-slate-350 mb-6 relative z-10">Si tiene problemas con el sistema, comuníquese con nuestra central.</p>
+            
+            <div class="bg-white/5 backdrop-blur-sm rounded-2xl p-5 flex flex-col gap-4 border border-white/10 relative z-10 shadow-sm mb-6 hover-card-grow text-left">
+                <!-- Telephone squircle: Flat Blue -->
+                <div class="flex items-center gap-4">
+                    <div class="apple-icon-wrapper apple-squircle sq-blue w-11 h-11 flex items-center justify-center shrink-0">
+                        <i class="bi bi-telephone-fill text-base"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black text-slate-450 uppercase tracking-widest leading-none">Soporte Telefónico</p>
+                        <p class="text-base font-black text-blue-400 mt-1.5 leading-none">(06) 2-980-229</p>
+                    </div>
                 </div>
-                <div class="hidden sm:block w-px bg-slate-200/50"></div>
-                <div>
-                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Atención Presencial</p>
-                    <p class="text-sm font-bold text-slate-700 mt-1">Av. Veintimilla y Tarqui</p>
+                
+                <div class="h-px bg-white/10 w-full"></div>
+                
+                <!-- Location squircle: Flat Purple -->
+                <div class="flex items-center gap-4">
+                    <div class="apple-icon-wrapper apple-squircle sq-purple w-11 h-11 flex items-center justify-center shrink-0">
+                        <i class="bi bi-geo-alt-fill text-base"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black text-slate-450 uppercase tracking-widest leading-none">Atención Presencial</p>
+                        <p class="text-sm font-bold text-slate-350 mt-1.5 leading-tight">Av. Manabí y Rafael Carvajal</p>
+                    </div>
                 </div>
             </div>
             
-            <div class="relative z-10 bg-gradient-to-r from-red-500 to-red-600 text-white px-8 py-4 rounded-2xl shadow-[0_8px_20px_rgba(239,68,68,0.3)] flex items-center gap-4 transition-all w-full justify-center border border-red-400/50 cursor-default">
+            <!-- Redesigned 911 Emergency Button to solid red and glowing box-shadow for coherence -->
+            <div class="relative z-10 bg-red-600 text-white px-8 py-4.5 rounded-2xl shadow-[0_12px_35px_rgba(220,38,38,0.45)] flex items-center gap-4 transition-all duration-300 w-full justify-center border border-red-500/30 hover:scale-[1.01] hover:shadow-[0_0_25px_rgba(220,38,38,0.75)] cursor-default">
                 <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm shrink-0">
-                    <i class="bi bi-telephone-fill text-xl"></i>
+                    <i class="bi bi-telephone-fill text-lg"></i>
                 </div>
                 <div class="text-left">
                     <div class="text-[10px] font-bold uppercase tracking-widest text-red-100">Emergencia Bomberos</div>
@@ -217,62 +420,63 @@
                 </div>
             </div>
         </div>
-        
     </div>
 </div>
 
-<!-- MODAL DETALLES DEL TURNO (Apple Style) -->
+<!-- MODAL DETALLES DEL TURNO (Apple Style - Dark Glass Theme) -->
 <div id="modal_detalles" class="fixed inset-0 z-[100] hidden">
-    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-md"></div>
-    <div class="absolute inset-0 flex items-center justify-center p-4">
-        <div class="bg-white rounded-[3rem] w-full max-w-xl overflow-hidden shadow-2xl border border-white/20 animate-in fade-in zoom-in duration-300">
-            <div class="p-10">
+    <!-- Click on the premium backdrop closes the modal -->
+    <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-md cursor-pointer" onclick="cerrarModal()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="glass-card rounded-[3rem] w-full max-w-xl overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-300 pointer-events-auto">
+            <div class="p-8 sm:p-10">
                 <div class="flex justify-between items-start mb-8">
                     <div class="flex items-center gap-4">
-                        <div class="w-16 h-16 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center shadow-sm">
+                        <!-- Apple modal squircle: Amber flat color -->
+                        <div class="apple-icon-wrapper apple-squircle sq-amber w-16 h-16 flex items-center justify-center text-white shadow-sm shrink-0">
                             <i class="bi bi-search text-3xl"></i>
                         </div>
                         <div>
-                            <h3 class="text-3xl font-black text-slate-800 tracking-tight">Detalles de Inspección</h3>
-                            <p class="text-slate-500 font-bold" id="det_local_nombre"></p>
+                            <h3 class="text-3xl font-black text-white tracking-tight">Detalles</h3>
+                            <p class="text-slate-350 font-bold" id="det_local_nombre"></p>
                         </div>
                     </div>
-                    <button onclick="cerrarModal()" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-all">
+                    <button onclick="cerrarModal()" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-all border border-white/10">
                         <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                    <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                    <div class="bg-white/5 p-5 rounded-2xl border border-white/10">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Fecha de Solicitud</p>
-                        <p class="text-lg font-black text-slate-800" id="det_fecha_agendamiento">--</p>
+                        <p class="text-lg font-black text-white" id="det_fecha_agendamiento">--</p>
                     </div>
-                    <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                    <div class="bg-white/5 p-5 rounded-2xl border border-white/10">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Fecha de Realización</p>
-                        <p class="text-lg font-black text-slate-800" id="det_fecha_realizacion">--</p>
+                        <p class="text-lg font-black text-white" id="det_fecha_realizacion">--</p>
                     </div>
-                    <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                    <div class="bg-white/5 p-5 rounded-2xl border border-white/10">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Inspector Asignado</p>
-                        <p class="text-lg font-black text-slate-800" id="det_inspector">--</p>
+                        <p class="text-lg font-black text-white" id="det_inspector">--</p>
                     </div>
-                    <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                    <div class="bg-white/5 p-5 rounded-2xl border border-white/10">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">N° Formulario Físico</p>
-                        <p class="text-lg font-black text-blue-600" id="det_formulario">--</p>
+                        <p class="text-lg font-black text-blue-400" id="det_formulario">--</p>
                     </div>
                 </div>
 
-                <div class="bg-slate-900 text-white p-6 rounded-[2rem] mb-8 relative overflow-hidden shadow-lg">
+                <div class="bg-slate-950 text-white p-6 rounded-[2rem] mb-8 relative overflow-hidden border border-white/10 shadow-lg">
                     <div class="relative z-10">
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Observaciones Técnicas</p>
-                        <p class="text-sm font-medium leading-relaxed" id="det_observaciones">No se registran observaciones adicionales.</p>
+                        <p class="text-sm font-medium leading-relaxed text-slate-350" id="det_observaciones">No se registran observaciones adicionales.</p>
                     </div>
-                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                    <div class="absolute top-0 right-0 p-4 opacity-5">
                         <i class="bi bi-clipboard-check text-6xl"></i>
                     </div>
                 </div>
 
                 <div class="flex justify-end">
-                    <button onclick="cerrarModal()" class="px-8 py-4 bg-slate-100 text-slate-600 font-black rounded-2xl hover:bg-slate-200 transition-all">
+                    <button onclick="cerrarModal()" class="px-8 py-4 bg-white/10 text-white border border-white/15 font-black rounded-2xl hover:bg-white/20 hover:border-white/25 hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] transition-all duration-300 active:scale-95">
                         Cerrar Ventana
                     </button>
                 </div>
@@ -282,7 +486,7 @@
 </div>
 
 <script>
-    // Diccionario de datos (Inyectado por Django)
+    // Diccionario de datos (Seguro: Solo campos básicos para evitar errores 500)
     const turnosData = {
         {% for t in turnos_activos %}
         "{{ t.id }}": {
@@ -330,8 +534,8 @@
         const contentActivos = document.getElementById('content-activos');
         const contentHistorial = document.getElementById('content-historial');
 
-        const activeClass = "flex-1 py-3 text-sm sm:text-base font-black rounded-xl text-slate-800 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.05)] transition-all";
-        const inactiveClass = "flex-1 py-3 text-sm sm:text-base font-bold rounded-xl text-slate-500 hover:text-slate-700 transition-all bg-transparent";
+        const activeClass = "flex-1 py-3 text-sm font-black rounded-xl text-white bg-white/10 shadow-[0_4px_15px_rgba(0,0,0,0.2)] border border-white/10 transition-all";
+        const inactiveClass = "flex-1 py-3 text-sm font-bold rounded-xl text-slate-400 hover:text-white transition-all bg-transparent border border-transparent";
 
         if (tabName === 'activos') {
             btnActivos.className = activeClass;
@@ -343,7 +547,67 @@
             btnActivos.className = inactiveClass;
             contentHistorial.classList.remove('hidden');
             contentActivos.classList.add('hidden');
+            currentHistorialPage = 1;
+            renderHistorialPagination();
         }
     }
+
+    // Historial Pagination Logic
+    let currentHistorialPage = 1;
+    const itemsPerPage = 5;
+
+    function renderHistorialPagination() {
+        const items = document.querySelectorAll('.historial-item');
+        const totalItems = items.length;
+        if (totalItems === 0) {
+            const pag = document.getElementById('historial-pagination');
+            if (pag) pag.classList.add('hidden');
+            return;
+        }
+        
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        
+        items.forEach((item, index) => {
+            const pageOfItem = Math.floor(index / itemsPerPage) + 1;
+            item.setAttribute('data-page', pageOfItem);
+            if (pageOfItem === currentHistorialPage) {
+                item.classList.remove('hidden');
+                item.style.display = 'flex'; // maintain flex-row structure
+            } else {
+                item.classList.add('hidden');
+                item.style.display = 'none';
+            }
+        });
+
+        document.getElementById('historial-page-info').innerText = `Página ${currentHistorialPage} de ${totalPages}`;
+        
+        document.getElementById('btn-hist-prev').disabled = (currentHistorialPage === 1);
+        document.getElementById('btn-hist-next').disabled = (currentHistorialPage === totalPages);
+        
+        const pag = document.getElementById('historial-pagination');
+        if (pag) {
+            if (totalPages <= 1) {
+                pag.classList.add('hidden');
+            } else {
+                pag.classList.remove('hidden');
+            }
+        }
+    }
+
+    function changeHistorialPage(direction) {
+        const items = document.querySelectorAll('.historial-item');
+        const totalItems = items.length;
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        
+        currentHistorialPage += direction;
+        if (currentHistorialPage < 1) currentHistorialPage = 1;
+        if (currentHistorialPage > totalPages) currentHistorialPage = totalPages;
+        
+        renderHistorialPagination();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        renderHistorialPagination();
+    });
 </script>
 {% endblock %}

@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base_staff.html' %}
 {% block title %}Finalizar - CBT{% endblock %}
 
 {% block content %}
@@ -31,6 +31,9 @@
             <a href="?estado=informe{% if query %}&q={{ query }}{% endif %}" class="flex-1 px-4 py-2 rounded-lg text-xs font-bold text-center transition-all {% if estado_filter == 'informe' %}bg-white text-blue-600 shadow-sm{% else %}text-slate-500 hover:text-blue-600{% endif %}">
                 Falta Informe
             </a>
+            <a href="?estado=observaciones{% if query %}&q={{ query }}{% endif %}" class="flex-1 px-4 py-2 rounded-lg text-xs font-bold text-center transition-all {% if estado_filter == 'observaciones' %}bg-white text-amber-600 shadow-sm{% else %}text-slate-500 hover:text-amber-600{% endif %}">
+                Con Observaciones ⚠️
+            </a>
         </div>
 
         <!-- Buscador -->
@@ -47,7 +50,7 @@
         <div class="bg-white border border-slate-200 rounded-2xl shadow-apple hover:shadow-lg transition-all group relative overflow-hidden flex flex-col h-full">
             
             <!-- Banda Superior de Estado -->
-            <div class="h-1.5 w-full {% if turno.estado == 'EJECUTADA' %}bg-blue-500{% else %}bg-emerald-500{% endif %}"></div>
+            <div class="h-1.5 w-full {% if turno.estado == 'EJECUTADA' %}bg-blue-500{% elif turno.estado == 'REPROBADO' %}bg-amber-500{% else %}bg-emerald-500{% endif %}"></div>
 
             <!-- Cuerpo -->
             <div class="p-5 flex-1 flex flex-col">
@@ -66,6 +69,10 @@
                         <span class="px-2 py-1 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-md border border-blue-100 uppercase tracking-wide">
                             Informe Pendiente
                         </span>
+                    {% elif turno.estado == 'REPROBADO' %}
+                        <span class="px-2 py-1 bg-amber-50 text-amber-600 text-[10px] font-bold rounded-md border border-amber-100 uppercase tracking-wide">
+                            Con Observaciones
+                        </span>
                     {% else %}
                         <span class="px-2 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-bold rounded-md border border-emerald-100 uppercase tracking-wide">
                             En Ruta
@@ -78,7 +85,7 @@
                     {{ turno.establecimiento.nombre_comercial }}
                 </h3>
                 
-                <div class="space-y-2 mb-5">
+                <div class="space-y-2 mb-4">
                     <p class="text-xs text-slate-500 flex items-start gap-2">
                         <i class="bi bi-geo-alt mt-0.5 text-slate-400"></i>
                         <span class="line-clamp-2">{{ turno.establecimiento.direccion }}</span>
@@ -95,6 +102,19 @@
                     </div>
                 </div>
 
+                <!-- Detalles de observaciones del Inspector en campo -->
+                {% if turno.estado == 'REPROBADO' %}
+                <div class="bg-amber-50/50 border border-amber-100 rounded-xl p-3.5 mb-4 text-xs text-slate-700">
+                    <p class="font-bold text-amber-700 flex items-center gap-1.5 mb-1">
+                        <i class="bi bi-exclamation-triangle-fill"></i> Observación del Inspector:
+                    </p>
+                    <p class="italic leading-normal text-slate-600">{{ turno.observaciones_tecnicas|default:"Sin detalles específicos." }}</p>
+                    {% if turno.numero_formulario %}
+                    <p class="mt-2 text-[10px] text-slate-400 font-bold">Formulario Físico Dejado: N° {{ turno.numero_formulario }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+
                 <!-- Acciones (Footer Sticky al fondo de la tarjeta) -->
                 <div class="mt-auto pt-4 border-t border-slate-100">
                     {% if turno.estado == 'EJECUTADA' %}
@@ -104,20 +124,30 @@
                             <input type="hidden" name="resultado" id="resultado-full-{{turno.id}}" value="aprobado">
                             <input type="hidden" name="motivo_reprobacion" id="motivo-full-{{turno.id}}" value="">
                             
-                            <div class="relative w-full">
+                             <div class="relative w-full">
                                 <i class="bi bi-hash absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
-                                <input type="text" name="numero_formulario" 
+                                <input type="text" name="numero_formulario" id="num-form-input-{{turno.id}}"
                                        class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-2 text-xs text-slate-700 focus:ring-1 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-slate-400" 
-                                       placeholder="N° Formulario (Si aprueba)" autocomplete="off">
+                                       placeholder="N° Formulario Físico (Requerido)" autocomplete="off">
                             </div>
                             <div class="flex gap-2 mt-1">
-                                <button type="button" onclick="document.getElementById('resultado-full-{{turno.id}}').value='aprobado'; document.getElementById('form-cierre-full-{{turno.id}}').submit();" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
+                                <button type="button" onclick="submitCierreForm({{ turno.id }}, 'aprobado')" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
                                     Aprobar <i class="bi bi-check2"></i>
                                 </button>
-                                <button type="button" onclick="let m = prompt('Motivo por el que no pasa inspección:'); if(m){ document.getElementById('resultado-full-{{turno.id}}').value='reprobado'; document.getElementById('motivo-full-{{turno.id}}').value=m; document.getElementById('form-cierre-full-{{turno.id}}').submit(); }" class="flex-1 py-1.5 bg-red-100 hover:bg-red-600 text-red-600 hover:text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
+                                <button type="button" onclick="submitCierreForm({{ turno.id }}, 'reprobado')" class="flex-1 py-1.5 bg-red-100 hover:bg-red-600 text-red-600 hover:text-white rounded-lg font-bold text-[10px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1">
                                     Reprobar <i class="bi bi-x-lg"></i>
                                 </button>
                             </div>
+                        </form>
+                    {% elif turno.estado == 'REPROBADO' %}
+                        <!-- Aprobación en Ventanilla / Estación -->
+                        <form action="{% url 'finalizar_turno' turno.id %}" method="POST" class="flex flex-col gap-2" id="form-cierre-ventanilla-{{turno.id}}">
+                            {% csrf_token %}
+                            <input type="hidden" name="resultado" value="aprobado">
+                            <input type="hidden" name="numero_formulario" value="{{ turno.numero_formulario }}">
+                            <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5">
+                                <i class="bi bi-check-circle-fill"></i> Aprobar en Ventanilla (Subsanado)
+                            </button>
                         </form>
                     {% else %}
                         <!-- Botones de Campo -->
@@ -177,4 +207,33 @@
     {% endif %}
 
 </div>
+
+<script>
+    function submitCierreForm(turnoId, resultado) {
+        const numInput = document.getElementById('num-form-input-' + turnoId);
+        const form = document.getElementById('form-cierre-full-' + turnoId);
+        const resInput = document.getElementById('resultado-full-' + turnoId);
+        const motInput = document.getElementById('motivo-full-' + turnoId);
+        
+        const numVal = numInput.value.trim();
+        if (!numVal) {
+            alert("Error: Ingrese el Número del Formulario Físico entregado al local.");
+            numInput.focus();
+            return;
+        }
+
+        resInput.value = resultado;
+        
+        if (resultado === 'reprobado') {
+            const motivo = prompt("Detalle detalladamente las observaciones técnicas / motivos por los cuales NO aprueba el establecimiento:");
+            if (!motivo || !motivo.trim()) {
+                alert("Operación cancelada: El motivo es requerido para reprobar.");
+                return;
+            }
+            motInput.value = motivo.trim();
+        }
+
+        form.submit();
+    }
+</script>
 {% endblock %}

@@ -1,0 +1,491 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <title>Registrar Inspección - CBT Digital</title>
+
+    {# ── Bootstrap Icons (precacheado por el SW) ──────────────────────────────── #}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    {# ── Google Fonts (precacheado por el SW) ─────────────────────────────────── #}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --red: #dc2626;
+            --red-dark: #b91c1c;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-700: #334155;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-400: #94a3b8;
+            --slate-300: #cbd5e1;
+            --slate-200: #e2e8f0;
+            --emerald: #059669;
+            --emerald-dark: #047857;
+            --amber: #d97706;
+            --amber-dark: #b45309;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--slate-900);
+            color: #f8fafc;
+            min-height: 100dvh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Banda de estado offline/online ─────────────────────────────────── */
+        #net-banner {
+            display: none;
+            position: sticky; top: 0; z-index: 200;
+            background: var(--amber); color: #1c1917;
+            padding: 0.5rem 1rem;
+            font-size: 0.7rem; font-weight: 800;
+            text-align: center; text-transform: uppercase; letter-spacing: 0.08em;
+            align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        #net-banner.visible { display: flex; }
+
+        /* ── Header ──────────────────────────────────────────────────────────── */
+        .header {
+            background: var(--slate-800);
+            border-bottom: 1px solid var(--slate-700);
+            padding: 1.25rem 1rem;
+            position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .btn-back {
+            width: 2.5rem; height: 2.5rem;
+            background: rgba(255,255,255,0.08);
+            border: none; border-radius: 0.75rem;
+            color: white; font-size: 1.1rem;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; text-decoration: none;
+            transition: background 0.15s;
+        }
+        .btn-back:hover { background: rgba(255,255,255,0.14); }
+        .header-title { font-size: 1.1rem; font-weight: 900; color: white; line-height: 1; }
+        .header-sub   { font-size: 0.6rem; font-weight: 700; color: var(--slate-400);
+                        text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.25rem; }
+
+        /* ── Contenedor principal ─────────────────────────────────────────────── */
+        .container { max-width: 28rem; margin: 0 auto; padding: 1rem 1rem 5rem; }
+
+        /* ── Ficha del establecimiento ───────────────────────────────────────── */
+        .card {
+            background: var(--slate-800);
+            border: 1px solid var(--slate-700);
+            border-radius: 1.5rem;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .card-label { font-size: 0.55rem; font-weight: 900; color: var(--red);
+                      text-transform: uppercase; letter-spacing: 0.1em;
+                      background: rgba(220,38,38,0.1); padding: 0.15rem 0.5rem;
+                      border-radius: 0.4rem; display: inline-block; margin-bottom: 0.4rem; }
+        .card-title { font-size: 1.2rem; font-weight: 900; color: white; line-height: 1.2; }
+        .card-addr  { font-size: 0.75rem; color: var(--slate-400); margin-top: 0.2rem; }
+        .card-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;
+                      padding-top: 0.75rem; margin-top: 0.75rem;
+                      border-top: 1px solid rgba(51,65,85,0.5); }
+        .card-field-lbl { font-size: 0.55rem; font-weight: 900; color: var(--slate-500);
+                          text-transform: uppercase; }
+        .card-field-val { font-size: 0.8rem; font-weight: 700; color: var(--slate-300);
+                          margin-top: 0.15rem; }
+
+        /* ── Formulario ─────────────────────────────────────────────────────── */
+        .field-label {
+            font-size: 0.65rem; font-weight: 900; color: var(--slate-400);
+            text-transform: uppercase; letter-spacing: 0.08em;
+            display: flex; align-items: center; gap: 0.4rem;
+            margin-bottom: 0.5rem;
+        }
+        .field-label i { color: var(--red); }
+
+        .input-wrap { position: relative; }
+        .input-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+                      color: var(--slate-500); font-size: 1.1rem; pointer-events: none; }
+
+        input[type="text"], textarea {
+            width: 100%;
+            background: var(--slate-800);
+            border: 1.5px solid var(--slate-700);
+            border-radius: 1rem;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            /* ── Crítico: sin pointer-events restriction ── */
+            pointer-events: auto;
+            -webkit-appearance: none;
+            appearance: none;
+            touch-action: manipulation;
+        }
+        input[type="text"] { padding: 1rem 1rem 1rem 2.75rem; }
+        textarea            { padding: 0.9rem; resize: none; line-height: 1.5; }
+
+        input[type="text"]:focus, textarea:focus {
+            border-color: var(--red);
+            box-shadow: 0 0 0 3px rgba(220,38,38,0.18);
+        }
+        input[type="text"]::placeholder, textarea::placeholder { color: var(--slate-600); }
+
+        .field-hint { font-size: 0.6rem; color: var(--slate-500); margin-top: 0.35rem; }
+
+        .form-section { margin-bottom: 1.25rem; }
+
+        /* ── Botones de acción ───────────────────────────────────────────────── */
+        .btn-action {
+            width: 100%;
+            border: none;
+            border-radius: 1.1rem;
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+            padding: 1.1rem 1rem;
+            margin-bottom: 0.75rem;
+            transition: transform 0.1s, opacity 0.1s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .btn-action:active { transform: scale(0.97); opacity: 0.85; }
+        .btn-action i { font-size: 1.15rem; }
+
+        .btn-aprobar   { background: var(--emerald);      color: white; }
+        .btn-aprobar:hover   { background: var(--emerald-dark); }
+        .btn-obs       { background: var(--amber);         color: #1c1917; }
+        .btn-obs:hover { background: var(--amber-dark);    color: white; }
+        .btn-ausente   {
+            background: transparent; color: var(--slate-400);
+            border: 1.5px solid var(--slate-700);
+        }
+        .btn-ausente:hover { background: var(--slate-700); color: white; }
+
+        .btn-action:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        /* ── Toast de confirmación ──────────────────────────────────────────── */
+        #toast {
+            position: fixed; bottom: 1.5rem; left: 1rem; right: 1rem; z-index: 500;
+            background: #065f46; color: white;
+            padding: 1rem 1.25rem; border-radius: 1rem;
+            display: flex; align-items: center; gap: 0.75rem;
+            font-size: 0.8rem; font-weight: 700;
+            transform: translateY(6rem); opacity: 0;
+            transition: transform 0.35s cubic-bezier(.4,0,.2,1), opacity 0.35s;
+            pointer-events: none;
+        }
+        #toast.show { transform: translateY(0); opacity: 1; }
+        #toast i { font-size: 1.3rem; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+
+    {# ── Banda de estado de red ─────────────────────────────────────────────── #}
+    <div id="net-banner">
+        <i class="bi bi-cloud-slash-fill"></i>
+        Modo Offline — Los datos se guardarán localmente y se sincronizarán al recuperar señal
+    </div>
+
+    {# ── Header ──────────────────────────────────────────────────────────────── #}
+    <div class="header">
+        <a href="/panel-operativo/mi-ruta/" class="btn-back" aria-label="Volver">
+            <i class="bi bi-chevron-left"></i>
+        </a>
+        <div>
+            <div class="header-title">Registrar Inspección</div>
+            <div class="header-sub">Local: {{ turno.establecimiento.nombre_comercial }}</div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        {# ── Ficha rápida del local ─────────────────────────────────────────── #}
+        <div class="card">
+            <span class="card-label">Establecimiento</span>
+            <div class="card-title">{{ turno.establecimiento.nombre_comercial }}</div>
+            <div class="card-addr">{{ turno.establecimiento.direccion }}</div>
+            <div class="card-grid">
+                <div>
+                    <div class="card-field-lbl">Contribuyente</div>
+                    <div class="card-field-val">{{ turno.establecimiento.propietario.get_full_name }}</div>
+                </div>
+                <div>
+                    <div class="card-field-lbl">RUC</div>
+                    <div class="card-field-val" style="font-family:monospace">
+                        {{ turno.establecimiento.propietario.perfil.ruc }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# ── Formulario de inspección ──────────────────────────────────────── #}
+        <div class="form-section">
+            <label class="field-label" for="numero_formulario">
+                <i class="bi bi-file-earmark-check"></i> Número de Formulario Físico
+            </label>
+            <div class="input-wrap">
+                <i class="bi bi-hash input-icon"></i>
+                <input type="text" id="numero_formulario" name="numero_formulario"
+                       placeholder="Ej: 004523" autocomplete="off"
+                       inputmode="text" enterkeyhint="next">
+            </div>
+            <div class="field-hint">Se debe dejar el formulario físico firmado al contribuyente.</div>
+        </div>
+
+        <div class="form-section">
+            <label class="field-label" for="observaciones">
+                <i class="bi bi-pencil-square"></i> Observaciones / Recomendaciones
+            </label>
+            <textarea id="observaciones" name="motivo_reprobacion" rows="5"
+                      placeholder="Indique detalladamente si cumple todo o las observaciones pendientes (ej: Falta recargar extintor de PQS)..."
+                      inputmode="text"></textarea>
+        </div>
+
+        {# ── Botones de acción ─────────────────────────────────────────────── #}
+        <button type="button" id="btn-aprobar" class="btn-action btn-aprobar"
+                onclick="enviarFormulario('aprobado')">
+            <i class="bi bi-check-circle-fill"></i> Aprobar Inspección
+        </button>
+
+        <button type="button" id="btn-obs" class="btn-action btn-obs"
+                onclick="enviarFormulario('reprobado')">
+            <i class="bi bi-exclamation-triangle-fill"></i> Reportar con Observaciones
+        </button>
+
+        <button type="button" id="btn-ausente" class="btn-action btn-ausente"
+                onclick="reportarAusencia()">
+            <i class="bi bi-shop-window"></i> Local Cerrado / Ausente
+        </button>
+
+    </div>
+
+    {# ── Toast ─────────────────────────────────────────────────────────────── #}
+    <div id="toast">
+        <i class="bi bi-cloud-check-fill"></i>
+        <span id="toast-msg">Inspección guardada sin conexión. Se sincronizará al recuperar señal.</span>
+    </div>
+
+    {# ── CSRF token disponible para fetch online ──────────────────────────── #}
+    <span id="csrf" style="display:none">{% csrf_token %}</span>
+
+    <script>
+    // ================================================================
+    //  CONFIGURACIÓN: datos del turno inyectados por Django
+    // ================================================================
+    const TURNO_ID           = {{ turno.id }};
+    const URL_FINALIZAR      = "{% url 'finalizar_turno' turno.id %}";
+    const URL_AUSENTE        = "{% url 'reportar_ausencia' turno.id %}";
+    const URL_MI_RUTA        = "/panel-operativo/mi-ruta/";
+
+    // ================================================================
+    //  ESTADO DE RED: banner visible cuando no hay conexión
+    // ================================================================
+    function actualizarEstadoRed() {
+        const banner = document.getElementById('net-banner');
+        if (navigator.onLine) {
+            banner.classList.remove('visible');
+        } else {
+            banner.classList.add('visible');
+        }
+    }
+    window.addEventListener('online',  actualizarEstadoRed);
+    window.addEventListener('offline', actualizarEstadoRed);
+    document.addEventListener('DOMContentLoaded', actualizarEstadoRed);
+
+    // ================================================================
+    //  TOAST: notificación visual de éxito offline
+    // ================================================================
+    function mostrarToast(msg, color) {
+        const t  = document.getElementById('toast');
+        const tm = document.getElementById('toast-msg');
+        t.style.background = color || '#065f46';
+        tm.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 4000);
+    }
+
+    // ================================================================
+    //  CONTROL DE ENVÍO MÚLTIPLE
+    // ================================================================
+    let enviando = false;
+
+    function bloquearBotones(estado) {
+        ['btn-aprobar', 'btn-obs', 'btn-ausente'].forEach(id => {
+            const b = document.getElementById(id);
+            if (b) b.disabled = estado;
+        });
+    }
+
+    // ================================================================
+    //  GUARDAR EN COLA LOCAL (localStorage)
+    // ================================================================
+    function guardarEnColaLocal(payload) {
+        try {
+            let cola = JSON.parse(localStorage.getItem('cola_inspecciones') || '[]');
+            // Evitar duplicados del mismo turno con el mismo resultado
+            cola = cola.filter(item => item.turno_id !== payload.turno_id);
+            cola.push(payload);
+            localStorage.setItem('cola_inspecciones', JSON.stringify(cola));
+            console.log('[CBT Offline] Inspección guardada en cola local. Total en cola:', cola.length);
+            return true;
+        } catch (e) {
+            console.error('[CBT Offline] Error al guardar en localStorage:', e);
+            return false;
+        }
+    }
+
+    // ================================================================
+    //  ENVIAR FORMULARIO (Aprobar / Reportar con Observaciones)
+    // ================================================================
+    function enviarFormulario(resultado) {
+        if (enviando) return;
+
+        const numForm = document.getElementById('numero_formulario').value.trim();
+        const obs     = document.getElementById('observaciones').value.trim();
+
+        if (!numForm) {
+            alert('Por favor, ingrese el Número de Formulario Físico.');
+            document.getElementById('numero_formulario').focus();
+            return;
+        }
+        if (!obs) {
+            alert('Por favor, ingrese las observaciones o recomendaciones.');
+            document.getElementById('observaciones').focus();
+            return;
+        }
+
+        enviando = true;
+        bloquearBotones(true);
+
+        const payload = {
+            turno_id:           TURNO_ID,
+            resultado:          resultado,
+            numero_formulario:  numForm,
+            motivo_reprobacion: obs,
+            fecha_finalizacion: new Date().toISOString()
+        };
+
+        // ── MODO OFFLINE ──────────────────────────────────────────
+        if (!navigator.onLine) {
+            const ok = guardarEnColaLocal(payload);
+            enviando = false;
+            bloquearBotones(false);
+            if (ok) {
+                mostrarToast('✅ Inspección guardada sin conexión. Se sincronizará al recuperar señal.', '#065f46');
+                setTimeout(() => { window.location.href = URL_MI_RUTA; }, 1800);
+            } else {
+                alert('Error al guardar localmente. Verifique el espacio de almacenamiento.');
+            }
+            return;
+        }
+
+        // ── MODO ONLINE ───────────────────────────────────────────
+        const csrfInput = document.querySelector('#csrf input[name="csrfmiddlewaretoken"]');
+        const csrfToken = csrfInput ? csrfInput.value : '';
+
+        const formData = new URLSearchParams();
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        formData.append('resultado',           resultado);
+        formData.append('numero_formulario',   numForm);
+        formData.append('motivo_reprobacion',  obs);
+
+        fetch(URL_FINALIZAR, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken':  csrfToken
+            },
+            body: formData.toString()
+        })
+        .then(response => {
+            if (response.ok || response.redirected) {
+                window.location.href = URL_MI_RUTA;
+            } else {
+                throw new Error('HTTP ' + response.status);
+            }
+        })
+        .catch(err => {
+            console.warn('[CBT] Falló el envío online, guardando offline:', err);
+            // Fallback: guardar offline si el fetch falla
+            guardarEnColaLocal(payload);
+            enviando = false;
+            bloquearBotones(false);
+            mostrarToast('Sin conexión. Inspección guardada para sincronizar.', '#b45309');
+            setTimeout(() => { window.location.href = URL_MI_RUTA; }, 2000);
+        });
+    }
+
+    // ================================================================
+    //  REPORTAR AUSENCIA
+    // ================================================================
+    function reportarAusencia() {
+        if (enviando) return;
+        if (!confirm('¿Confirmar que el establecimiento está cerrado y no se pudo realizar la inspección?')) return;
+
+        enviando = true;
+        bloquearBotones(true);
+
+        const payload = {
+            turno_id:           TURNO_ID,
+            resultado:          'ausente',
+            numero_formulario:  '',
+            motivo_reprobacion: 'Local cerrado / Propietario ausente',
+            fecha_finalizacion: new Date().toISOString()
+        };
+
+        // ── MODO OFFLINE ──────────────────────────────────────────
+        if (!navigator.onLine) {
+            const ok = guardarEnColaLocal(payload);
+            enviando = false;
+            bloquearBotones(false);
+            if (ok) {
+                mostrarToast('📋 Ausencia guardada sin conexión. Se sincronizará al recuperar señal.', '#065f46');
+                setTimeout(() => { window.location.href = URL_MI_RUTA; }, 1800);
+            } else {
+                alert('Error al guardar localmente.');
+            }
+            return;
+        }
+
+        // ── MODO ONLINE ───────────────────────────────────────────
+        const csrfInput = document.querySelector('#csrf input[name="csrfmiddlewaretoken"]');
+        const csrfToken = csrfInput ? csrfInput.value : '';
+
+        fetch(URL_AUSENTE, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-CSRFToken': csrfToken }
+        })
+        .then(response => {
+            if (response.ok || response.redirected) {
+                window.location.href = URL_MI_RUTA;
+            } else {
+                throw new Error('HTTP ' + response.status);
+            }
+        })
+        .catch(err => {
+            console.warn('[CBT] Falló reporte ausencia, guardando offline:', err);
+            guardarEnColaLocal(payload);
+            enviando = false;
+            bloquearBotones(false);
+            mostrarToast('Sin conexión. Ausencia guardada para sincronizar.', '#b45309');
+            setTimeout(() => { window.location.href = URL_MI_RUTA; }, 2000);
+        });
+    }
+    </script>
+</body>
+</html>

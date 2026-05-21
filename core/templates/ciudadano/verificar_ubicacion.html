@@ -1,7 +1,7 @@
-{% extends 'base.html' %} {% load l10n %} {% block title %}Ubicación Exacta - CBT{% endblock %} 
+{% extends 'base_citizen.html' %} {% load static l10n %} {% block title %}Ubicación Exacta - CBT{% endblock %} 
 
 {% block content %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="{% static 'css/leaflet.1.9.4.min.css' %}">
 
 <!-- CONTENEDOR PRINCIPAL (Full Screen) -->
 <div class="fixed top-0 left-0 right-0 bottom-0 z-50 bg-slate-100 w-full overflow-hidden" style="height: 100%; position: fixed;">
@@ -149,7 +149,7 @@
 
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/leaflet.1.9.4.min.js' %}"></script>
 <script>
   const CENTRO_LAT = 0.8119;
   const CENTRO_LNG = -77.7173;
@@ -178,8 +178,8 @@
   var btnCancelar = document.getElementById('btn-cancelar');
 
   var redIcon = L.icon({
-      iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+      iconUrl: "{% static 'img/marker-icon-2x-red.png' %}",
+      shadowUrl: "{% static 'img/marker-shadow.png' %}",
       iconSize: [40, 60], iconAnchor: [20, 60], popupAnchor: [1, -34], shadowSize: [50, 50]
   });
 

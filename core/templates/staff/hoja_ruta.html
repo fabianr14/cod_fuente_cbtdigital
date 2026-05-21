@@ -1,10 +1,10 @@
-{% extends 'base.html' %}
-{% load l10n %}
+{% extends 'base_staff.html' %}
+{% load static l10n %}
 {% block title %}Ruta Táctica - CBT{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+<link rel="stylesheet" href="{% static 'css/leaflet.1.9.4.min.css' %}">
+<link rel="stylesheet" href="{% static 'css/leaflet-routing-machine.3.2.12.min.css' %}">
 
 <style>
     .leaflet-routing-container { display: none !important; }
@@ -180,9 +180,8 @@
     </div>
 </div>
 
-<!-- SCRIPTS -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+<script src="{% static 'js/leaflet.1.9.4.min.js' %}"></script>
+<script src="{% static 'js/leaflet-routing-machine.3.2.12.min.js' %}"></script>
 
 <script>
     // Coordenadas Estación (Tulcán)
@@ -199,8 +198,8 @@
 
     // Marcador de la Estación (Siempre visible)
     var stationIcon = L.icon({
-        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-black.png',
-        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconUrl: "{% static 'img/marker-icon-2x-black.png' %}",
+        shadowUrl: "{% static 'img/marker-shadow.png' %}",
         iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
     });
     
@@ -236,8 +235,8 @@
                     
                     return L.marker(wp.latLng, {
                         icon: L.icon({
-                            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                            iconUrl: "{% static 'img/marker-icon-2x-red.png' %}",
+                            shadowUrl: "{% static 'img/marker-shadow.png' %}",
                             iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
                         })
                     }).bindPopup("<b>Parada #" + i + "</b><br>{{ turno.establecimiento.nombre_comercial }}");

@@ -35,6 +35,9 @@ class VistasCoreTest(TestCase):
 
     def test_api_buscar_propietario(self):
         """Verifica que la API devuelva los datos correctos en formato JSON"""
+        # Autenticar ciudadano
+        self.client.login(username='0401234567', password='password123')
+        
         # Hacemos la petición GET simulando la búsqueda por cédula
         response = self.client.get(reverse('api_buscar_propietario'), {'cedula': '0401234567'})
         

@@ -116,7 +116,7 @@ def exportar_excel_mensual(request):
         ws.append([
             idx, turno.agenda.fecha, turno.numero_formulario or "S/N",
             turno.establecimiento.nombre_comercial, turno.establecimiento.direccion,
-            ruc, inspector, turno.observaciones or ""
+            ruc, inspector, (turno.observaciones_tecnicas or turno.observaciones or "")
         ])
         
         for col_num in range(1, len(headers) + 1):

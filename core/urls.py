@@ -13,6 +13,7 @@ from drf_yasg import openapi
 router = routers.DefaultRouter()
 router.register(r'turnos', api_views.TurnoViewSet, basename='turno')
 router.register(r'locales', api_views.EstablecimientoViewSet, basename='local')
+router.register(r'eventos', api_views.EventoInspeccionViewSet, basename='evento')
 
 # Configuración Swagger (Documentación)
 schema_view = get_schema_view(
@@ -34,6 +35,11 @@ urlpatterns = [
     #                              RUTA RAÍZ (PORTADA)
     # ==========================================================================
     path('', views.landing_page, name='landing'),
+    path('favicon.ico', views.favicon, name='favicon'),
+    path('robots.txt', views.robots_txt, name='robots_txt'),
+    path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
+    path('sw.js', views.service_worker, name='service_worker'),
+    path('manifest.json', views.manifest, name='manifest'),
 
     # ==========================================================================
     #                        SISTEMA DE AUTENTICACIÓN (CLAVES)
@@ -44,7 +50,8 @@ urlpatterns = [
     path('accounts/reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='registration/password_reset_confirm.html'), name='password_reset_confirm'),
     path('accounts/reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='registration/password_reset_complete.html'), name='password_reset_complete'),
     
-    path('accounts/password_change/', auth_views.PasswordChangeView.as_view(template_name='registration/password_change_form.html', success_url='/portal/'), name='password_change'),
+    path('accounts/password_change/', auth_views.PasswordChangeView.as_view(template_name='registration/password_change_form.html', success_url='/accounts/password_change/success/'), name='password_change'),
+    path('accounts/password_change/success/', views.confirmar_cambio_password, name='password_change_success'),
 
     # ==========================================================================
     #                              PANEL DE COMANDO (STAFF)
@@ -69,8 +76,10 @@ urlpatterns = [
     path('panel-operativo/cierre/', views.cierre_inspecciones, name='cierre_inspecciones'),
     path('panel-operativo/estadisticas/', views.estadisticas_globales, name='estadisticas_globales'),
 
-    # Hoja de Ruta (Mapas)
+    # Hoja de Ruta (Mapas y Tracking)
     path('panel-operativo/hoja-ruta/', views.hoja_ruta, name='hoja_ruta'),
+    path('panel-operativo/mi-ruta/', views.mi_ruta_dia, name='mi_ruta'),
+    path('panel-operativo/mi-ruta/inspeccionar/<int:turno_id>/', views.inspeccionar_movil, name='inspeccionar_movil'),
 
     # ==========================================================================
     #                            HERRAMIENTAS OPERATIVAS
@@ -120,13 +129,19 @@ urlpatterns = [
     path('panel-operativo/documentacion/', views.gestion_documentacion, name='gestion_documentacion'),
     path('panel-operativo/documentacion/eliminar/<str:tipo>/<int:id_obj>/', views.eliminar_documento, name='eliminar_documento'),
 
-    # 4. Gestión de Usuarios
+    # 4. Gestión de Usuarios y Logística
+    path('panel-operativo/logistica/', views.gestion_logistica, name='gestion_logistica'),
+    path('panel-operativo/telemetria/', views.consola_gps, name='consola_gps'),
+    path('panel-operativo/logistica/asignar-manual/', views.asignar_inspector_manual, name='asignar_inspector_manual'),
+    path('panel-operativo/logistica/asignar-lote/', views.asignar_lote_inspectores, name='asignar_lote_inspectores'),
+    path('panel-operativo/logistica/auto-asignar/', views.auto_asignar_inspectores, name='auto_asignar_inspectores'),
     path('panel-operativo/usuarios/', views.gestion_usuarios, name='gestion_usuarios'),
     path('panel-operativo/usuarios/nuevo-inspector/', views.crear_inspector, name='crear_inspector'),
     path('panel-operativo/usuarios/detalle/<int:user_id>/', views.detalle_usuario, name='detalle_usuario'),
     path('panel-operativo/usuarios/editar/<int:user_id>/', views.editar_usuario, name='editar_usuario'),
     path('panel-operativo/usuarios/eliminar/<int:user_id>/', views.eliminar_usuario, name='eliminar_usuario'),
     path('panel-operativo/usuarios/rol/<int:user_id>/', views.cambiar_rol, name='cambiar_rol'),
+    path('panel-operativo/usuarios/reset/<int:user_id>/', views.restablecer_password, name='restablecer_password'),
 
     # ==========================================================================
     #                                API INTERNA

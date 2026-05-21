@@ -17,22 +17,29 @@ logger = logging.getLogger('auditoria')
 
 @login_required
 def home_ciudadano(request):
-    from .dashboard import limpiar_turnos_vencidos
-    limpiar_turnos_vencidos()
     if request.user.is_staff:
         return redirect('dashboard_staff')
+
 
     # 1. Onboarding: Email
     if not request.user.email:
         messages.warning(request, "Paso 1: Registro de Correo Electrónico requerido.")
         return redirect('registrar_email')
 
-    mis_locales = request.user.establecimientos.all()
+    # Optimización: Cargar locales y perfil en una sola consulta
+    mis_locales = request.user.establecimientos.all().select_related('propietario__perfil')
     
-    # 2. Onboarding: Mapa
+    # 2. Onboarding: Mapa & Control de Aprobados Anuales
+    current_year = date.today().year
     for local in mis_locales:
+        local.aprobado_este_ano = Turno.objects.filter(
+            establecimiento=local,
+            estado='TERMINADO',
+            agenda__fecha__year=current_year
+        ).exists()
+        
         if not local.ubicacion_verificada:
-            total = mis_locales.filter(ubicacion_verificada=False).count()
+            total = sum(1 for l in mis_locales if not l.ubicacion_verificada)
             msg = f"¡Atención! Tiene {total} locales pendientes de ubicación. Configure '{local.nombre_comercial}'."
             messages.info(request, msg)
             return redirect('verificar_ubicacion', local_id=local.id)
@@ -41,31 +48,54 @@ def home_ciudadano(request):
     today = date.today()
     
     selected_id = request.GET.get('local_id')
-    selected_local = mis_locales.filter(id=selected_id).first() if selected_id else mis_locales.first()
+    selected_local = next((l for l in mis_locales if str(l.id) == selected_id), mis_locales.first()) if selected_id else mis_locales.first()
     
-    # Solo los que están en proceso
-    turnos_qs = Turno.objects.filter(
+    turnos_activos = Turno.objects.filter(
         establecimiento__in=mis_locales,
         estado__in=['PENDIENTE', 'CONFIRMADO', 'EJECUTADA']
-    ).order_by('agenda__fecha')
+    ).select_related('agenda', 'establecimiento', 'inspector').order_by('agenda__fecha')
     
-    # Añadir flag de cancelación a cada turno
-    for t in turnos_qs:
+    # Identificar si hay una inspección hoy para tracking (Cálculo Seguro)
+    turno_hoy = None
+    for t in turnos_activos:
         t.puede_cancelar = today <= (t.agenda.fecha - timedelta(days=2))
+        if t.agenda.fecha == today and t.estado == 'CONFIRMADO':
+            turno_hoy = t
+            if t.inspector:
+                try:
+                    # Posición en ruta
+                    ruta_ids = list(Turno.objects.filter(
+                        agenda=t.agenda,
+                        inspector=t.inspector,
+                        estado__in=['CONFIRMADO', 'EJECUTADA', 'TERMINADO']
+                    ).order_by('hora_estimada', 'id').values_list('id', flat=True))
+                    
+                    try:
+                        t.posicion_ruta = ruta_ids.index(t.id) + 1
+                    except ValueError:
+                        t.posicion_ruta = None
+                    
+                    # ÚLTIMO EVENTO: Vital para el tracking en vivo
+                    t.ultimo_evento = t.eventos.order_by('fecha_evento').last()
+                    
+                except Exception:
+                    t.posicion_ruta = None
+                    t.ultimo_evento = None
+            break
     
-    turnos_activos = turnos_qs
-    
+    # Historial filtrado por local seleccionado (Ya estable)
     historial = []
     if selected_local:
-        # Todo lo que NO esté en activos es historial para este local
+        activos_ids = [t.id for t in turnos_activos]
         historial = Turno.objects.filter(
             establecimiento=selected_local
-        ).exclude(id__in=turnos_activos).order_by('-agenda__fecha')
+        ).exclude(id__in=activos_ids).select_related('agenda', 'inspector').order_by('-agenda__fecha')[:10]
 
     return render(request, 'ciudadano/home.html', {
         'locales': mis_locales,
         'selected_local': selected_local,
         'turnos_activos': turnos_activos,
+        'turno_hoy': turno_hoy,
         'historial': historial,
         'today': today
     })
@@ -90,6 +120,10 @@ def verificar_ubicacion(request, local_id):
         lat = request.POST.get('latitud')
         lon = request.POST.get('longitud')
         if lat and lon:
+            from ..utils import validar_coordenadas_canton_tulcan
+            if not validar_coordenadas_canton_tulcan(lat, lon):
+                messages.error(request, "❌ Ubicación Inválida: Las coordenadas seleccionadas se encuentran fuera de la jurisdicción del Cantón Tulcán.")
+                return redirect('verificar_ubicacion', local_id=local.id)
             try:
                 local.ubicacion = Point(float(lon), float(lat), srid=4326)
                 local.ubicacion_verificada = True
@@ -130,6 +164,16 @@ def agendar_turno(request):
         # Protección: Solo el dueño puede agendar
         local = get_object_or_404(Establecimiento, id=local_id, propietario=request.user)
 
+        # Validar si el local ya cuenta con una inspección aprobada este año natural
+        current_year = date.today().year
+        if Turno.objects.filter(
+            establecimiento=local,
+            estado='TERMINADO',
+            agenda__fecha__year=current_year
+        ).exists():
+            messages.warning(request, f"El establecimiento '{local.nombre_comercial}' ya cuenta con una inspección aprobada para el año natural {current_year}. Su permiso está vigente hasta el 31 de diciembre.")
+            return redirect('home_ciudadano')
+
         # 3. Determinamos si ya tiene un turno activo para mostrar en la UI
         turno_activo = Turno.objects.filter(
             establecimiento=local,
@@ -137,10 +181,10 @@ def agendar_turno(request):
             agenda__fecha__gte=date.today()
         ).first()
         
-        # 4. Obtención de agendas disponibles para su parroquia
+        # 4. Obtención de agendas disponibles para su parroquia (Restricción del mismo día para ciudadanos)
         agendas = AgendaDiaria.objects.filter(
             parroquia_destino=local.parroquia,
-            fecha__gte=date.today(),
+            fecha__gt=date.today(), # Filtrar hoy: no elegir turnos el mismo día
             cupos_habilitados=True
         ).order_by('fecha')
         
@@ -162,12 +206,25 @@ def agendar_turno(request):
                 messages.error(request, "Datos incompletos para agendar.")
                 return redirect(f"/portal/agendar/?local_id={local.id}")
 
+            # Salvaguarda backend: Evitar doble reserva activa
+            if Turno.objects.filter(
+                establecimiento=local,
+                estado__in=['PENDIENTE', 'CONFIRMADO'],
+                agenda__fecha__gte=date.today()
+            ).exists():
+                messages.error(request, "Este establecimiento ya tiene una cita activa o confirmada programada.")
+                return redirect(f"/portal/agendar/?local_id={local.id}")
+
             # Transacción para evitar sobreventa de cupos
             with transaction.atomic():
                 try:
                     agenda = AgendaDiaria.objects.select_for_update().get(id=agenda_id)
                 except AgendaDiaria.DoesNotExist:
                     messages.error(request, "Agenda no encontrada.")
+                    return redirect(f"/portal/agendar/?local_id={local.id}")
+
+                if agenda.fecha <= date.today():
+                    messages.error(request, "❌ No se puede agendar un turno para el mismo día de la inspección.")
                     return redirect(f"/portal/agendar/?local_id={local.id}")
 
                 ocupados = Turno.objects.filter(agenda=agenda, bloque=bloque).exclude(estado='CANCELADO').count()
@@ -254,6 +311,7 @@ def agendar_turno(request):
         return redirect('home_ciudadano')
 
 @login_required
+@transaction.atomic
 def cancelar_turno(request, turno_id):
     turno = get_object_or_404(Turno, id=turno_id)
     
@@ -284,6 +342,7 @@ def cancelar_turno(request, turno_id):
     return redirect(request.META.get('HTTP_REFERER', 'home_ciudadano'))
 
 @login_required
+@transaction.atomic
 def mi_perfil(request):
     user = request.user
     perfil = getattr(user, 'perfil', None)
@@ -314,11 +373,14 @@ def mi_perfil(request):
     if user.is_staff:
         extra['total_inspecciones'] = Turno.objects.filter(inspector=user, estado='CONFIRMADO').count()
         extra['tipo_usuario'] = 'INSPECTOR'
+        base_template = 'base_staff.html'
     else:
         extra['locales'] = user.establecimientos.all()
         extra['tipo_usuario'] = 'CIUDADANO'
+        base_template = 'base_citizen.html'
 
-    return render(request, 'perfil.html', {'form': form, **extra})
+    template_name = 'perfil.html' if user.is_staff else 'ciudadano/perfil.html'
+    return render(request, template_name, {'form': form, 'base_template': base_template, **extra})
 
 @login_required
 def ver_tasas_impuestos(request):

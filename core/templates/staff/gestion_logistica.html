@@ -1,0 +1,655 @@
+{% extends 'base_staff.html' %}
+{% load static %}
+{% load l10n %}
+
+{% block title %}Consola de Logística · CBT Digital{% endblock %}
+{% block header_title %}Logística en Vivo{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/leaflet.1.9.4.min.css' %}">
+<style>
+    #mapa-logistica {
+        height: 380px;
+        width: 100%;
+        border-radius: 2rem;
+        z-index: 1;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    @media (max-width: 768px) {
+        #mapa-logistica {
+            height: 260px;
+            border-radius: 1.5rem;
+        }
+    }
+    .marker-inspector {
+        background: #CC0000;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 900;
+        font-family: 'Inter', sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+        box-shadow: 0 4px 12px rgba(204,0,0,0.4);
+        border: 2px solid white;
+    }
+    .leaflet-popup-content-wrapper {
+        border-radius: 1rem;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        border: 1px solid #f1f5f9;
+        font-family: 'Inter', sans-serif;
+    }
+    .leaflet-popup-tip { background: white; }
+    
+    .inspector-checkbox:checked + label {
+        border-color: #CC0000;
+        background-color: #fef2f2;
+        color: #CC0000;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-5 pb-24 px-2 sm:px-6">
+
+    <!-- ===== ENCABEZADO OPTIMIZADO PARA MÓVILES ===== -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                Consola de Logística
+            </h1>
+            {% if request.user.is_superuser %}
+            <span class="text-[8px] sm:text-[9px] bg-red-50 text-brand-red px-2 py-0.5 rounded-lg font-black uppercase tracking-widest border border-red-100 shrink-0">
+                Jefe de Prevención
+            </span>
+            {% endif %}
+        </div>
+        <form method="GET" class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <!-- Fecha -->
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2">
+                <i class="bi bi-calendar3 text-slate-400 text-xs"></i>
+                <input type="date" name="fecha" value="{{ fecha_filtro|date:'Y-m-d' }}"
+                       class="text-xs font-bold text-slate-700 bg-transparent border-none focus:ring-0 outline-none p-0 w-28">
+            </div>
+
+            <!-- Bloque -->
+            <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-2xl px-2 py-1">
+                <i class="bi bi-clock text-slate-400 text-xs pl-1"></i>
+                <select name="bloque" class="text-xs font-bold text-slate-700 bg-transparent border-none focus:ring-0 outline-none py-1 px-2">
+                    <option value="">Todas las jornadas</option>
+                    <option value="MANANA" {% if bloque_actual == 'MANANA' %}selected{% endif %}>☀️ Mañana</option>
+                    <option value="TARDE" {% if bloque_actual == 'TARDE' %}selected{% endif %}>🌙 Tarde</option>
+                </select>
+            </div>
+
+            <!-- Zona -->
+            <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-2xl px-2 py-1">
+                <i class="bi bi-geo-alt text-slate-400 text-xs pl-1"></i>
+                <select name="zona" class="text-xs font-bold text-slate-700 bg-transparent border-none focus:ring-0 outline-none py-1 px-2">
+                    <option value="">Todas las zonas</option>
+                    <option value="NORTE" {% if zona_actual == 'NORTE' %}selected{% endif %}>🏔️ Zona Norte</option>
+                    <option value="SUR" {% if zona_actual == 'SUR' %}selected{% endif %}>🌆 Zona Sur</option>
+                </select>
+            </div>
+
+            <button type="submit" class="bg-brand-red text-white text-[10px] font-black uppercase tracking-wider px-4 py-2.5 rounded-xl hover:bg-red-700 transition-all shadow-sm shrink-0">
+                Filtrar 🔍
+            </button>
+        </form>
+    </div>
+
+    <!-- ===== KPIs OPERATIVOS ULTRA-RESPONSIVOS (2x2 en móvil, 4 en PC) ===== -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <!-- Tarjeta 1: Citas Hoy -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100/85 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.05)] transition-all duration-300 flex items-center gap-3">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shrink-0 shadow-inner">
+                <i class="bi bi-calendar-check-fill text-lg sm:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <span class="block text-xl sm:text-2xl font-black text-slate-800 leading-none tracking-tight">{{ turnos.paginator.count }}</span>
+                <span class="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 block truncate">Citas Hoy</span>
+            </div>
+        </div>
+        <!-- Tarjeta 2: Ejecutados -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100/85 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.05)] transition-all duration-300 flex items-center gap-3">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center shrink-0 shadow-inner">
+                <i class="bi bi-check-circle-fill text-lg sm:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <span class="block text-xl sm:text-2xl font-black text-slate-800 leading-none tracking-tight">
+                    {{ staff_live.0.completados|default:"0" }}
+                </span>
+                <span class="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 block truncate">Ejecutados</span>
+            </div>
+        </div>
+        <!-- Tarjeta 3: En Campo -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100/85 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.05)] transition-all duration-300 flex items-center gap-3">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center shrink-0 shadow-inner">
+                <i class="bi bi-people-fill text-lg sm:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <span class="block text-xl sm:text-2xl font-black text-slate-800 leading-none tracking-tight">{{ staff_live|length }}</span>
+                <span class="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 block truncate">En Campo</span>
+            </div>
+        </div>
+        <!-- Tarjeta 4: Zonas Activas -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100/85 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.05)] transition-all duration-300 flex items-center gap-3">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-red-50 text-brand-red rounded-2xl flex items-center justify-center shrink-0 shadow-inner">
+                <i class="bi bi-geo-alt-fill text-lg sm:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <span class="block text-xl sm:text-2xl font-black text-slate-800 leading-none tracking-tight">{{ staff_live|length|default:"1" }}</span>
+                <span class="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 block truncate">Zonas Activas</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN DE COMANDO PRINCIPAL ===== -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+        <!-- MAPA Y LISTADO DE TARJETAS (2/3 de la pantalla) -->
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- Contenedor del Mapa (Leaflet responsive) -->
+            <div class="bg-white border border-slate-100 rounded-3xl shadow-apple overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <span class="flex w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Monitoreo Satelital (Tulcán)
+                    </h3>
+                </div>
+                <div class="p-2 sm:p-3">
+                    <div id="mapa-logistica"></div>
+                </div>
+            </div>
+
+            <!-- Cabecera de Trámites y Asignación Automática -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-black text-slate-800 tracking-tight">Fichas de Inspección</h2>
+                    <p class="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase tracking-wider">Mostrando máximo 10 por página</p>
+                </div>
+                
+                <!-- Auto-Asignación en Parejas/Individual (Solo Jefe Administrador) -->
+                {% if request.user.is_superuser %}
+                <form action="{% url 'auto_asignar_inspectores' %}" method="POST" class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto" onsubmit="return confirm('¿Confirmar auto-asignación inteligente de los turnos del día?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="fecha" value="{{ fecha_filtro|date:'Y-m-d' }}">
+                    <input type="hidden" name="bloque" value="{{ bloque_actual|default:'' }}">
+                    <input type="hidden" name="zona" value="{{ zona_actual|default:'' }}">
+                    <select name="modo_asignacion" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-[10px] font-bold text-slate-700 outline-none shadow-sm flex-1 sm:flex-none">
+                        <option value="individual">👤 Asignación Individual</option>
+                        <option value="parejas" selected>👥 Parejas (Equipos de 2)</option>
+                    </select>
+                    <button type="submit" class="bg-brand-red text-white text-[9px] font-black uppercase tracking-wider px-3 py-2 rounded-xl hover:bg-red-700 transition-all shadow-md flex-1 sm:flex-none">
+                        Distribuir 🤖
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- CUADRÍCULA DE TARJETAS TÁCTILES CON SOPORTE DE MULTI-INSPECTORES -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% for t in turnos %}
+                <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-apple hover:shadow-lg transition-all flex flex-col justify-between h-full relative overflow-hidden group">
+                    
+                    <!-- Checkbox de Lote (Solo Jefe Administrador y si la cita no está finalizada) -->
+                    {% if request.user.is_superuser and t.estado != 'TERMINADO' and t.estado != 'REPROBADO' %}
+                    <div class="absolute right-4 top-4 z-10">
+                        <input type="checkbox" name="lote_ids" value="{{ t.id }}" 
+                               class="turno-lote-checkbox w-4 h-4 rounded text-brand-red focus:ring-brand-red border-slate-350 cursor-pointer shadow-sm">
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Indicador lateral de Estado -->
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5
+                        {% if t.estado == 'TERMINADO' %}bg-emerald-500
+                        {% elif t.estado == 'REPROBADO' %}bg-amber-500
+                        {% elif t.estado == 'CONFIRMADO' %}bg-blue-500
+                        {% elif t.estado == 'NO_REALIZADA' %}bg-slate-400
+                        {% else %}bg-amber-400{% endif %}">
+                    </div>
+
+                    <div class="pl-1.5 space-y-3.5">
+                        <!-- Fila Superior: Bloque Horario y Estado -->
+                        <div class="flex justify-between items-start gap-2">
+                            <div class="min-w-0">
+                                <span class="text-[8px] font-black text-slate-400 uppercase tracking-widest">{{ t.get_bloque_display }}</span>
+                                <h3 class="font-black text-slate-800 text-sm sm:text-base leading-tight mt-0.5 truncate" title="{{ t.establecimiento.nombre_comercial }}">
+                                    {{ t.establecimiento.nombre_comercial }}
+                                </h3>
+                                <p class="text-[9px] text-slate-400 font-mono mt-0.5 truncate">{{ t.establecimiento.get_parroquia_display }}</p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wide shrink-0
+                                {% if t.estado == 'TERMINADO' %}bg-emerald-50 text-emerald-700 border border-emerald-100
+                                {% elif t.estado == 'REPROBADO' %}bg-amber-50 text-amber-700 border border-amber-100
+                                {% elif t.estado == 'CONFIRMADO' %}bg-blue-50 text-blue-600 border border-blue-100
+                                {% else %}bg-slate-50 text-slate-500 border border-slate-200{% endif %}">
+                                {{ t.get_estado_display }}
+                            </span>
+                        </div>
+
+                        <!-- Dirección física -->
+                        <p class="text-xs text-slate-500 flex items-start gap-1 line-clamp-2">
+                            <i class="bi bi-geo-alt mt-0.5 text-slate-400 shrink-0"></i>
+                            <span>{{ t.establecimiento.direccion }}</span>
+                        </p>
+
+                        <!-- EQUIPO DE TRABAJO (Inspector Líder + Apoyos) -->
+                        <div class="pt-2.5 border-t border-slate-100 space-y-2">
+                            <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                                <i class="bi bi-shield-check text-slate-500"></i> Equipo de Trabajo (Líder + Apoyos)
+                            </label>
+
+                            <!-- Si es Jefe Administrador: Consola Multiselect Premium en Caliente -->
+                            {% if request.user.is_superuser %}
+                            <form action="{% url 'asignar_inspector_manual' %}" method="POST" class="space-y-2.5">
+                                {% csrf_token %}
+                                <input type="hidden" name="turno_id" value="{{ t.id }}">
+                                
+                                <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100 space-y-2">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Asignar Equipo:</p>
+                                    <div class="grid grid-cols-1 gap-1.5 max-h-32 overflow-y-auto pr-1">
+                                        {% for ins in inspectores %}
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" name="inspectores_ids" value="{{ ins.id }}" 
+                                                   id="chk-{{ t.id }}-{{ ins.id }}"
+                                                   class="w-3.5 h-3.5 rounded text-brand-red focus:ring-brand-red border-slate-350"
+                                                   {% if t.inspector_id == ins.id or ins in t.asistentes.all %}checked{% endif %}>
+                                            <label for="chk-{{ t.id }}-{{ ins.id }}" class="text-[11px] font-bold text-slate-700 flex flex-wrap items-center gap-1 cursor-pointer">
+                                                <span>{{ ins.get_full_name }}</span>
+                                                {% if t.inspector_id == ins.id %}
+                                                <span class="text-[7px] bg-red-100 text-brand-red px-1 rounded font-black uppercase">👑 Líder</span>
+                                                {% elif ins in t.asistentes.all %}
+                                                <span class="text-[7px] bg-blue-100 text-blue-600 px-1 rounded font-black uppercase">Apoyo</span>
+                                                {% endif %}
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    <button type="submit" class="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-[9px] uppercase tracking-wider transition-all flex items-center justify-center gap-1 shadow-sm">
+                                        Guardar Equipo <i class="bi bi-people-fill"></i>
+                                    </button>
+                                </div>
+                            </form>
+                            {% else %}
+                            <!-- Si es inspector normal: Solo visualización de equipo -->
+                            <div class="flex flex-col gap-1.5 bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
+                                {% if t.inspector %}
+                                <div class="flex items-center gap-1.5">
+                                    <div class="w-5.5 h-5.5 rounded-lg bg-red-50 flex items-center justify-center text-[9px] font-black text-brand-red shrink-0">
+                                        {{ t.inspector.first_name|first }}
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-700 truncate">
+                                        {{ t.inspector.get_full_name }} <span class="text-[7px] bg-red-100 text-brand-red px-1 rounded font-black uppercase">👑 Líder</span>
+                                    </span>
+                                </div>
+                                {% endif %}
+
+                                {% for assistant in t.asistentes.all %}
+                                <div class="flex items-center gap-1.5">
+                                    <div class="w-5.5 h-5.5 rounded-lg bg-blue-50 flex items-center justify-center text-[9px] font-black text-blue-600 shrink-0">
+                                        {{ assistant.first_name|first }}
+                                    </div>
+                                    <span class="text-xs font-medium text-slate-600 truncate">
+                                        {{ assistant.get_full_name }} <span class="text-[7px] bg-blue-100 text-blue-600 px-1 rounded font-black uppercase">Apoyo</span>
+                                    </span>
+                                </div>
+                                {% empty %}
+                                {% if not t.inspector %}
+                                <span class="text-[10px] text-slate-400 italic">Equipo sin asignar</span>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+
+                    <!-- Fila Inferior: Botón de Detalle -->
+                    <div class="pl-1.5 pt-3.5 flex gap-2">
+                        <a href="{% url 'detalle_establecimiento' t.establecimiento.id %}"
+                           class="w-full py-1.5 bg-slate-50 border border-slate-200 text-slate-600 text-[11px] font-bold rounded-xl hover:bg-slate-900 hover:text-white hover:border-transparent text-center transition-all shadow-sm flex items-center justify-center gap-1.5">
+                            <i class="bi bi-eye text-xs"></i> Detalles del Local
+                        </a>
+                    </div>
+
+                </div>
+                {% empty %}
+                <div class="col-span-full py-16 text-center bg-white border border-slate-100 rounded-3xl">
+                    <div class="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-300">
+                        <i class="bi bi-calendar-x text-2xl"></i>
+                    </div>
+                    <h3 class="text-slate-800 font-bold text-sm">Todo al día</h3>
+                    <p class="text-slate-400 text-xs mt-1">No hay inspecciones programadas para esta fecha.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- CONTROLES DE PAGINACIÓN -->
+            {% if turnos.has_other_pages %}
+            <div class="flex justify-center pt-2">
+                <nav class="flex items-center gap-1 bg-white p-1 rounded-2xl border border-slate-200 shadow-sm">
+                    {% if turnos.has_previous %}
+                    <a href="?page={{ turnos.previous_page_number }}&fecha={{ fecha_filtro|date:'Y-m-d' }}" 
+                       class="w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-brand-red transition-all">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    {% endif %}
+                    
+                    <span class="px-3.5 text-[10px] font-black text-slate-600 uppercase tracking-wider">
+                        {{ turnos.number }} / {{ turnos.paginator.num_pages }}
+                    </span>
+
+                    {% if turnos.has_next %}
+                    <a href="?page={{ turnos.next_page_number }}&fecha={{ fecha_filtro|date:'Y-m-d' }}" 
+                       class="w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-brand-red transition-all">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <!-- PANEL DE TRACKING DE INSPECTORES (1/3 de la pantalla) -->
+        <div class="space-y-6">
+
+            <!-- Estado de Inspectores en Tiempo Real -->
+            <div class="bg-white border border-slate-100 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.02)] overflow-hidden">
+                <div class="bg-slate-900 px-5 py-4">
+                    <h3 class="font-black text-white text-sm flex items-center gap-2">
+                        <i class="bi bi-broadcast text-red-500 animate-pulse"></i> Monitoreo en Vivo
+                    </h3>
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Estado de Equipos en Campo</p>
+                </div>
+                <div class="divide-y divide-slate-50">
+                    {% for live in staff_live %}
+                    <div class="p-4 hover:bg-slate-50/40 transition-colors">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-9 h-9 bg-slate-900 text-white rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow-md">
+                                {{ live.user.first_name|first }}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-bold text-slate-800 text-xs truncate" title="{{ live.user.get_full_name }}">{{ live.user.get_full_name }}</p>
+                                <p class="text-[8px] font-black uppercase tracking-wider mt-1 flex items-center gap-1.5
+                                    {% if live.completados > 0 and live.proximos_turnos == 0 %}text-emerald-600{% elif live.ultimo_evento %}text-emerald-600{% else %}text-slate-400{% endif %}">
+                                    <span class="relative flex h-2 w-2">
+                                        {% if live.completados > 0 and live.proximos_turnos == 0 %}
+                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                        {% elif live.ultimo_evento %}
+                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                        {% else %}
+                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-slate-300"></span>
+                                        {% endif %}
+                                    </span>
+                                    <span class="truncate">
+                                        {% if live.completados > 0 and live.proximos_turnos == 0 %}
+                                        RUTA FINALIZADA
+                                        {% elif live.ultimo_evento %}
+                                        {{ live.ultimo_evento.get_tipo_evento_display }}
+                                        {% else %}
+                                        En estación
+                                        {% endif %}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-100/50">
+                                <p class="text-xs font-black text-slate-800 leading-none">{{ live.completados }}</p>
+                                <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mt-1">Completados</p>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-100/50">
+                                <p class="text-xs font-black text-slate-800 leading-none">{{ live.proximos_turnos }}</p>
+                                <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mt-1">Pendientes</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="py-12 text-center bg-white">
+                        <div class="w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-2 text-slate-300">
+                            <i class="bi bi-person-x text-lg"></i>
+                        </div>
+                        <p class="text-[8px] text-slate-400 font-bold uppercase tracking-widest">Sin inspectores en ruta</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Panel de Registro de Inspector (Solo Jefe Administrador) -->
+            {% if request.user.is_superuser %}
+            <div class="bg-white border border-slate-100 rounded-3xl shadow-apple overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
+                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-2">
+                        <i class="bi bi-people text-slate-500"></i> Personal Operativo
+                    </h3>
+                </div>
+                <div class="p-3.5 space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar">
+                    {% for inspector in inspectores %}
+                    <div class="flex items-center justify-between p-2.5 rounded-2xl hover:bg-slate-50 transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-7 h-7 rounded-xl bg-slate-100 flex items-center justify-center text-[10px] font-black text-slate-500">
+                                {{ inspector.first_name|first }}
+                            </div>
+                            <span class="text-xs font-bold text-slate-700 truncate max-w-[120px]">{{ inspector.get_full_name }}</span>
+                        </div>
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="px-4 pb-4">
+                    <a href="{% url 'crear_inspector' %}"
+                       class="w-full flex items-center justify-center gap-1.5 py-3 bg-slate-50 text-slate-600 font-bold text-[10px] uppercase tracking-wider rounded-2xl border border-slate-100 hover:bg-slate-100 transition-all">
+                        <i class="bi bi-person-plus text-xs"></i> Registrar Nuevo Inspector
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- ===== BARRA FLOTANTE DE ASIGNACIÓN EN LOTE (GLASSMORPHISM PREMIUM) ===== -->
+    {% if request.user.is_superuser %}
+    <div id="barra-lote-flotante" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-4xl bg-white/90 backdrop-blur-xl border border-slate-200/80 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] px-5 py-4 flex flex-col md:flex-row items-center justify-between gap-4 transition-all duration-500 translate-y-32 opacity-0 pointer-events-none">
+        
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-slate-900 text-white rounded-2xl flex items-center justify-center shadow-md">
+                <i class="bi bi-layers-fill text-lg"></i>
+            </div>
+            <div>
+                <p class="text-xs font-black text-slate-800"><span id="lote-contador" class="text-brand-red font-black text-sm">0</span> Seleccionados</p>
+                <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Asignación Masiva en Lote</p>
+            </div>
+        </div>
+
+        <form action="{% url 'asignar_lote_inspectores' %}" method="POST" id="form-lote-masivo" class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+            {% csrf_token %}
+            <!-- Contenedor dinámico de inputs ocultos de turnos -->
+            <div id="lote-inputs-container"></div>
+
+            <!-- Selección de Líder -->
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 flex-1 sm:flex-none">
+                <span class="text-[8px] font-black text-slate-400 uppercase tracking-wider pl-1">👑 Líder:</span>
+                <select name="lider_id" required class="text-xs font-bold text-slate-700 bg-transparent border-none focus:ring-0 outline-none py-1 px-1.5 max-w-[150px]">
+                    <option value="">Seleccione...</option>
+                    {% for ins in inspectores %}
+                    <option value="{{ ins.id }}">{{ ins.get_full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Selección de Asistentes (CheckboxesDropdown) -->
+            <div class="relative inline-block text-left" id="dropdown-asistentes-container">
+                <button type="button" id="btn-dropdown-asistentes" class="flex items-center justify-between gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors w-full sm:w-[160px]">
+                    <span class="truncate">👥 Apoyos (0)</span>
+                    <i class="bi bi-chevron-down text-[10px]"></i>
+                </button>
+                <div id="dropdown-asistentes-menu" class="absolute bottom-14 right-0 z-50 w-56 bg-white border border-slate-250 rounded-2xl shadow-xl p-3 hidden space-y-2 max-h-48 overflow-y-auto">
+                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest border-b pb-1.5 mb-1">Inspectores de Apoyo:</p>
+                    {% for ins in inspectores %}
+                    <div class="flex items-center gap-2 py-0.5">
+                        <input type="checkbox" name="asistentes_ids" value="{{ ins.id }}" id="asistente-lote-{{ ins.id }}" class="asistente-lote-check w-3.5 h-3.5 rounded text-brand-red focus:ring-brand-red border-slate-350">
+                        <label for="asistente-lote-{{ ins.id }}" class="text-[11px] font-bold text-slate-600 cursor-pointer select-none truncate">{{ ins.get_full_name }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <button type="submit" class="w-full sm:w-auto py-2.5 px-5 bg-brand-red hover:bg-red-700 text-white rounded-xl font-black text-[10px] uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5">
+                Aplicar en Lote <i class="bi bi-lightning-charge-fill"></i>
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/leaflet.1.9.4.min.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Configuración inicial del mapa de Leaflet
+    const map = L.map('mapa-logistica', { zoomControl: false }).setView([0.8123, -77.7171], 14);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    // Tiles de CARTO POSITRON (Elegante Gris Claro, 100% compatible con Firefox y sin bloqueos de privacidad)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 20
+    }).addTo(map);
+
+    // Ajuste dinámico de renderizado responsive para corregir el colapso a 0px en móviles
+    setTimeout(() => {
+        map.invalidateSize();
+    }, 450);
+
+    window.addEventListener('resize', () => {
+        map.invalidateSize();
+    });
+
+    const iconLocal = (estado) => {
+        const color = estado === 'TERMINADO' ? '#10b981' : estado === 'REPROBADO' ? '#f59e0b' : '#3b82f6';
+        return L.divIcon({
+            className: '',
+            html: `<div style="width:14px;height:14px;background:${color};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.25)"></div>`,
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+        });
+    };
+
+    // Locales Programados (Aplicando deslocalización para evitar comas decimales que rompen JS)
+    {% for t in turnos %}
+        {% if t.establecimiento.ubicacion %}
+        try {
+            L.marker(
+                [{{ t.establecimiento.ubicacion.y|unlocalize }}, {{ t.establecimiento.ubicacion.x|unlocalize }}],
+                { icon: iconLocal('{{ t.estado }}') }
+            ).addTo(map).bindPopup(`
+                <div style="font-family:'Inter',sans-serif;min-width:160px">
+                    <p style="font-size:11px;font-weight:900;color:#1e293b;margin:0 0 4px">{{ t.establecimiento.nombre_comercial|escapejs }}</p>
+                    <p style="font-size:10px;color:#64748b;margin:0 0 6px">{{ t.establecimiento.direccion|escapejs }}</p>
+                    <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:#f1f5f9;color:#475569;padding:3px 8px;border-radius:20px">{{ t.get_estado_display|escapejs }}</span>
+                    <br><br><span style="font-size:9px;color:#94a3b8">Inspector Líder: {{ t.inspector.get_full_name|default:"Sin asignar"|escapejs }}</span>
+                </div>
+            `);
+        } catch(e) { console.error("Error cargando punto local: ", e); }
+        {% endif %}
+    {% endfor %}
+
+    // Inspectores en vivo (Rastreo GPS de equipos que salieron a campo)
+    {% for live in staff_live %}
+        {% if live.ultimo_evento and live.ultimo_evento.latitud and live.ultimo_evento.longitud %}
+        try {
+            L.marker(
+                [{{ live.ultimo_evento.latitud|unlocalize }}, {{ live.ultimo_evento.longitud|unlocalize }}],
+                {
+                    icon: L.divIcon({
+                        className: '',
+                        html: `<div class="marker-inspector" style="background:#CC0000;color:white;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:900;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;box-shadow:0 4px 12px rgba(204,0,0,0.4);border:2px solid white">{{ live.user.first_name|escapejs }}</div>`,
+                        iconSize: [90, 30],
+                        iconAnchor: [45, 15]
+                    })
+                }
+            ).addTo(map).bindPopup(`
+                <div style="font-family:'Inter',sans-serif;min-width:160px">
+                    <p style="font-size:11px;font-weight:900;color:#1e293b;margin:0 0 4px">{{ live.user.get_full_name|escapejs }}</p>
+                    <p style="font-size:10px;font-weight:700;color:{% if live.completados > 0 and live.proximos_turnos == 0 %}#10b981{% else %}#CC0000{% endif %};text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px">{% if live.completados > 0 and live.proximos_turnos == 0 %}RUTA FINALIZADA{% else %}{{ live.ultimo_evento.get_tipo_evento_display|escapejs }}{% endif %}</p>
+                    <p style="font-size:9px;color:#94a3b8;margin:0">Último reporte: {{ live.ultimo_evento.fecha_evento|date:"H:i"|escapejs }}</p>
+                </div>
+            `);
+        } catch(e) { console.error("Error cargando GPS de inspector: ", e); }
+        {% endif %}
+    {% endfor %}
+
+    // ==========================================
+    // JS INTERACTIVO PARA ASIGNACIÓN EN LOTE (SOLUCIÓN 1)
+    // ==========================================
+    const checkboxes = document.querySelectorAll('.turno-lote-checkbox');
+    const barraLote = document.getElementById('barra-lote-flotante');
+    const contador = document.getElementById('lote-contador');
+    const inputsContainer = document.getElementById('lote-inputs-container');
+    const btnDropdownAsistentes = document.getElementById('btn-dropdown-asistentes');
+    const menuDropdownAsistentes = document.getElementById('dropdown-asistentes-menu');
+    const asistenteChecks = document.querySelectorAll('.asistente-lote-check');
+
+    function actualizarBarraLote() {
+        const seleccionados = Array.from(checkboxes).filter(cb => cb.checked);
+        const count = seleccionados.length;
+        
+        if (count > 0) {
+            contador.textContent = count;
+            
+            // Limpiar y poblar inputs ocultos
+            inputsContainer.innerHTML = '';
+            seleccionados.forEach(cb => {
+                const hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = 'turno_ids';
+                hiddenInput.value = cb.value;
+                inputsContainer.appendChild(hiddenInput);
+            });
+            
+            // Mostrar barra con animación suave
+            barraLote.classList.remove('translate-y-32', 'opacity-0', 'pointer-events-none');
+        } else {
+            // Ocultar barra
+            barraLote.classList.add('translate-y-32', 'opacity-0', 'pointer-events-none');
+        }
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', actualizarBarraLote);
+    });
+
+    // Manejo de Dropdown de Asistentes
+    if (btnDropdownAsistentes) {
+        btnDropdownAsistentes.addEventListener('click', function(e) {
+            e.stopPropagation();
+            menuDropdownAsistentes.classList.toggle('hidden');
+        });
+        
+        document.addEventListener('click', function(e) {
+            if (menuDropdownAsistentes && !menuDropdownAsistentes.classList.contains('hidden') && !menuDropdownAsistentes.contains(e.target) && e.target !== btnDropdownAsistentes) {
+                menuDropdownAsistentes.classList.add('hidden');
+            }
+        });
+        
+        asistenteChecks.forEach(ch => {
+            ch.addEventListener('change', function() {
+                const checkedCount = Array.from(asistenteChecks).filter(c => c.checked).length;
+                btnDropdownAsistentes.querySelector('span').textContent = `👥 Apoyos (${checkedCount})`;
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

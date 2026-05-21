@@ -1,0 +1,815 @@
+{% extends 'base_staff.html' %}
+{% load static %}
+
+{% block title %}Consola de Telemetría y Métricas GPS - CBT Digital{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/leaflet.1.9.4.min.css' %}">
+<style>
+    /* Estilos Premium de Apple - Coherencia de Diseño */
+    .apple-card {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        border-radius: 24px;
+        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.03), 0 1px 3px 0 rgba(0, 0, 0, 0.01);
+        transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .apple-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+    }
+    .apple-btn {
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .apple-btn:active {
+        transform: scale(0.96);
+    }
+    
+    /* Segmented Control de iOS */
+    .segmented-control {
+        background: rgba(120, 120, 128, 0.08);
+        border-radius: 12px;
+        padding: 3px;
+        display: flex;
+        gap: 2px;
+    }
+    .segment-item {
+        flex: 1;
+        text-align: center;
+        padding: 6px 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #48484a;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        user-select: none;
+    }
+    .segment-item.active {
+        background: #ffffff;
+        color: #1c1c1e;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    
+    .badge-DESPACHO { background-color: #FEF3C7; color: #D97706; border: 1px solid #FDE68A; }
+    .badge-ARRIBO { background-color: #DBEAFE; color: #2563EB; border: 1px solid #BFDBFE; }
+    .badge-INICIO { background-color: #D1FAE5; color: #059669; border: 1px solid #A7F3D0; }
+    .badge-FINALIZACION { background-color: #ECFDF5; color: #047857; border: 1px solid #D1FAE5; }
+
+    #mapa-inspect {
+        height: 420px;
+        width: 100%;
+        border-radius: 20px;
+    }
+    
+    /* Animación Suave de Pestañas */
+    .tab-content {
+        display: none;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .tab-content.active {
+        display: block;
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    /* Layouts Resilientes a Purga de Tailwind */
+    .kpi-row {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    @media (min-width: 640px) {
+        .kpi-row {
+            flex-direction: row;
+            flex-wrap: wrap;
+        }
+        .kpi-card {
+            flex: 1;
+            min-width: 220px;
+        }
+    }
+
+    .charts-row {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+    @media (min-width: 768px) {
+        .charts-row {
+            flex-direction: row;
+        }
+        .chart-card-left {
+            width: 40%;
+            flex-shrink: 0;
+        }
+        .chart-card-right {
+            width: 57%;
+            flex-shrink: 0;
+            flex-grow: 1;
+        }
+    }
+
+    .inspectors-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    @media (min-width: 768px) {
+        .inspectors-grid {
+            flex-direction: row;
+            flex-wrap: wrap;
+        }
+        .inspector-card {
+            width: calc(33.333% - 1rem);
+            min-width: 280px;
+            flex-grow: 1;
+        }
+    }
+
+    .filter-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    @media (min-width: 640px) {
+        .filter-form {
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        .filter-item-large {
+            flex: 2;
+            min-width: 180px;
+        }
+        .filter-item-small {
+            flex: 1;
+            min-width: 120px;
+        }
+        .filter-item-btn {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6">
+
+    <!-- ENCABEZADO MINIMALISTA ESTILO APPLE -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6 border-b border-slate-100 pb-6">
+        <div>
+            <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-brand-red border border-red-100 tracking-wider uppercase">Preventivo Satelital</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Telemetría e Inteligencia GPS</h1>
+            <p class="text-xs text-slate-500 mt-1">Monitoreo de rendimiento, riesgos territoriales y auditoría en caliente para la Unidad de Prevención.</p>
+        </div>
+
+        <!-- Selector de Pestañas Estilo Segmented Control de iOS -->
+        <div class="w-full md:w-80 segmented-control p-1">
+            <div class="segment-item active" id="tab-global-btn" onclick="switchTab('global')">
+                <i class="bi bi-pie-chart-fill mr-1"></i> Globales
+            </div>
+            <div class="segment-item" id="tab-inspectores-btn" onclick="switchTab('inspectores')">
+                <i class="bi bi-people-fill mr-1"></i> Por Inspector
+            </div>
+        </div>
+    </div>
+
+    <!-- PESTAÑA 1: MÉTRICAS GLOBALES (Activa por defecto) -->
+    <div id="tab-global" class="tab-content active space-y-8">
+        
+        <!-- KPI Row -->
+        <div class="kpi-row mb-8">
+            <!-- 1. Eficiencia de Cobertura -->
+            <div class="apple-card p-6 flex flex-col justify-between kpi-card">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Duración Promedio</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-3xl font-black text-slate-800 tracking-tight">{{ avg_minutes }}</span>
+                    <span class="text-sm font-semibold text-slate-400">minutos</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
+                    <i class="bi bi-clock-history text-emerald-500"></i> Desde inicio a finalización física
+                </div>
+            </div>
+
+            <!-- 2. Tasa de Aprobación -->
+            <div class="apple-card p-6 flex flex-col justify-between kpi-card">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Tasa de Aprobación</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-3xl font-black text-slate-800 tracking-tight">
+                        {% if stats_outcomes.terminados or stats_outcomes.reprobados %}
+                            {% widthratio stats_outcomes.terminados stats_outcomes.terminados|add:stats_outcomes.reprobados 100 %}%
+                        {% else %}0%{% endif %}
+                    </span>
+                    <span class="text-xs text-emerald-600 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100"><i class="bi bi-caret-up-fill"></i> Estable</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
+                    <i class="bi bi-shield-check text-blue-500"></i> Locales con requisitos al día
+                </div>
+            </div>
+
+            <!-- 3. Ausentismo -->
+            <div class="apple-card p-6 flex flex-col justify-between kpi-card">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Tasa de Ausentismo</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-3xl font-black text-slate-800 tracking-tight">
+                        {% if stats_outcomes.terminados or stats_outcomes.reprobados or stats_outcomes.ausentes %}
+                            {% widthratio stats_outcomes.ausentes stats_outcomes.terminados|add:stats_outcomes.reprobados|add:stats_outcomes.ausentes 100 %}%
+                        {% else %}0%{% endif %}
+                    </span>
+                    <span class="text-xs text-amber-600 font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100">Sin cita</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
+                    <i class="bi bi-door-closed text-amber-500"></i> Establecimientos cerrados al arribo
+                </div>
+            </div>
+
+            <!-- 4. Total Transmisiones -->
+            <div class="apple-card p-6 flex flex-col justify-between kpi-card">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Auditorías GPS</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-3xl font-black text-slate-800 tracking-tight">{{ eventos.paginator.count }}</span>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase">logs</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
+                    <i class="bi bi-activity text-brand-red"></i> Canal satelital encriptado
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-row">
+            <!-- Gráfico 1: Resultados (Donut Chart) -->
+            <div class="apple-card p-6 flex flex-col justify-between chart-card-left">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-1">Distribución de Inspecciones</h3>
+                    <p class="text-[10px] text-slate-400">Resultados operacionales acumulados</p>
+                </div>
+                <div class="my-6 flex justify-center">
+                    <div class="w-48 h-48">
+                        <canvas id="chartOutcomes"></canvas>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-center text-xs border-t border-slate-100 pt-4">
+                    <div>
+                        <span class="block font-bold text-emerald-600 text-sm">{{ stats_outcomes.terminados }}</span>
+                        <span class="text-[9px] text-slate-400 uppercase font-semibold">Aprobados</span>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-red-500 text-sm">{{ stats_outcomes.reprobados }}</span>
+                        <span class="text-[9px] text-slate-400 uppercase font-semibold">Reprobados</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico 2: Riesgo Territorial por Parroquias (Bar Chart) -->
+            <div class="apple-card p-6 flex flex-col justify-between chart-card-right">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-1">Focos de Riesgo (Locales Reprobados)</h3>
+                    <p class="text-[10px] text-slate-400">Top 5 de Parroquias con mayor incumplimiento técnico</p>
+                </div>
+                <div class="my-6 h-48 w-full">
+                    <canvas id="chartRiskParroquias" class="w-full h-full"></canvas>
+                </div>
+                <div class="text-[10px] text-slate-400 border-t border-slate-100 pt-4 flex items-center gap-2">
+                    <i class="bi bi-lightbulb-fill text-amber-500"></i>
+                    <span>Priorizar campañas informativas y de seguridad en estas zonas específicas de Tulcán.</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- PESTAÑA 2: RENDIMIENTO POR INSPECTOR -->
+    <div id="tab-inspectores" class="tab-content space-y-8">
+        <!-- Comparative Chart of workload -->
+        <div class="apple-card p-6">
+            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-1">Carga Operativa Comparativa</h3>
+            <p class="text-[10px] text-slate-400 mb-6">Inspecciones físicas ejecutadas por cada miembro del personal</p>
+            <div class="h-64 w-full">
+                <canvas id="chartInspectorsWorkload" class="w-full h-full"></canvas>
+            </div>
+        </div>
+
+        <!-- Grid de Inspectores con sus Métricas Personales -->
+        <div class="inspectors-grid">
+            {% for stats in inspectores_stats %}
+            <div class="apple-card p-6 flex flex-col justify-between inspector-card">
+                <!-- Header Card -->
+                <div class="flex justify-between items-start mb-6">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center text-sm font-black shadow-md border-2 border-white">
+                            {{ stats.user.first_name|first }}{{ stats.user.last_name|first }}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm leading-tight">{{ stats.user.get_full_name }}</h4>
+                            <span class="text-[10px] text-slate-400 font-mono mt-0.5">Inspector CBT</span>
+                        </div>
+                    </div>
+                    
+                    <!-- PWA Tracker Badge Status -->
+                    {% if stats.ultimo_evento %}
+                        {% if stats.ultimo_evento.metadata.offline %}
+                            <span class="px-2 py-0.5 rounded-full text-[8px] font-extrabold bg-red-50 text-red-600 border border-red-100" title="Actualmente offline o guardando datos locales">OFFLINE</span>
+                        {% else %}
+                            <span class="px-2 py-0.5 rounded-full text-[8px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-100" title="Actualmente online">CONECTADO</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="px-2 py-0.5 rounded-full text-[8px] font-extrabold bg-slate-100 text-slate-400">INACTIVO</span>
+                    {% endif %}
+                </div>
+
+                <!-- Stats list -->
+                <div class="space-y-3.5 text-xs text-slate-600 border-b border-slate-100 pb-4 mb-4">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400 font-medium">Inspecciones Realizadas:</span>
+                        <span class="font-bold text-slate-800">{{ stats.total_completados }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400 font-medium">Locales Aprobados:</span>
+                        <span class="font-bold text-emerald-600">{{ stats.aprobadas }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400 font-medium">Locales Reprobados:</span>
+                        <span class="font-bold text-red-500">{{ stats.reprobadas }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400 font-medium">Ausencias Clientes:</span>
+                        <span class="font-bold text-amber-500">{{ stats.ausentes }}</span>
+                    </div>
+                </div>
+
+                <!-- Footer / Dispositivo & Batería -->
+                <div class="flex justify-between items-center text-[10px] text-slate-400">
+                    <div class="flex items-center gap-1.5">
+                        <i class="bi bi-battery-full text-slate-400 text-sm"></i>
+                        <span>Batería: <b>{{ stats.ultimo_evento.metadata.bateria|default:"--" }}</b></span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <i class="bi bi-calendar3"></i>
+                        <span>Último sync: <b>{{ stats.ultimo_evento.fecha_evento|date:"d/m H:i"|default:"Nunca" }}</b></span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- SECCIÓN COMÚN: BITÁCORA SATELITAL DE CAMPO -->
+    <div class="mt-12 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col">
+        <!-- Header Tabla -->
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center flex-wrap gap-4">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                    <i class="bi bi-file-earmark-spreadsheet text-brand-red"></i> Bitácora Satelital en Caliente
+                </h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">Auditoría física individual de cada evento emitido por inspectores.</p>
+            </div>
+            
+            <span class="bg-white border border-slate-200 text-slate-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+                Total: {{ eventos.paginator.count }} transmisiones
+            </span>
+        </div>
+
+        <!-- FILTROS DE TABLA -->
+        <div class="p-6 border-b border-slate-100 bg-white">
+            <form method="GET" class="filter-form">
+                <!-- 1. Buscar Texto -->
+                <div class="filter-item-large">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Búsqueda General</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="bi bi-search text-xs"></i></span>
+                        <input type="text" name="q" value="{{ query }}" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-250 rounded-xl text-xs text-slate-700 outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all" placeholder="Local, RUC o Inspector...">
+                    </div>
+                </div>
+
+                <!-- 2. Inspector -->
+                <div class="filter-item-small">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Inspector</label>
+                    <select name="inspector" class="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-slate-900/10 transition-all cursor-pointer">
+                        <option value="">-- Todos --</option>
+                        {% for insp in inspectores %}
+                            <option value="{{ insp.id }}" {% if inspector_sel == insp.id %}selected{% endif %}>{{ insp.get_full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 3. Tipo Evento -->
+                <div class="filter-item-small">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Tipo Evento</label>
+                    <select name="tipo" class="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-slate-900/10 transition-all cursor-pointer">
+                        <option value="">-- Todos --</option>
+                        {% for te in tipos_eventos %}
+                            <option value="{{ te }}" {% if tipo_sel == te %}selected{% endif %}>{{ te }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 4. Fecha Desde -->
+                <div class="filter-item-small">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Desde</label>
+                    <input type="date" name="desde" value="{{ desde_sel }}" class="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-slate-900/10 transition-all cursor-pointer">
+                </div>
+
+                <!-- 5. Fecha Hasta -->
+                <div class="filter-item-small">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Hasta</label>
+                    <input type="date" name="hasta" value="{{ hasta_sel }}" class="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-slate-900/10 transition-all cursor-pointer">
+                </div>
+
+                <!-- 6. Botones de Filtrado -->
+                <div class="filter-item-btn">
+                    <button type="submit" class="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center apple-btn" title="Aplicar Filtros">
+                        <i class="bi bi-filter text-sm"></i>
+                    </button>
+                    {% if query or inspector_sel or tipo_sel or desde_sel or hasta_sel %}
+                        <a href="{% url 'consola_gps' %}" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-xl text-xs font-bold transition-colors flex items-center justify-center apple-btn" title="Limpiar Filtros">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-white text-slate-400 border-b border-slate-100 hidden md:table-header-group">
+                    <tr>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Fecha / Hora</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Inspector</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Establecimiento</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Evento</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Coordenadas</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider">Payload PWA</th>
+                        <th class="px-6 py-4 font-bold uppercase text-[10px] tracking-wider text-right"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50 bg-white">
+                    {% for ev in eventos %}
+                    <tr class="hover:bg-slate-50 transition-colors group block md:table-row">
+                        
+                        <!-- FECHA -->
+                        <td class="px-6 py-4 block md:table-cell">
+                            <span class="block font-bold text-slate-700 text-xs">{{ ev.fecha_evento|date:"d/m/Y" }}</span>
+                            <span class="block text-[10px] text-slate-400 font-mono mt-0.5">{{ ev.fecha_evento|date:"H:i:s" }}</span>
+                        </td>
+
+                        <!-- INSPECTOR -->
+                        <td class="px-6 py-2 md:py-4 block md:table-cell">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold border border-white shadow-sm">
+                                    {{ ev.inspector.first_name|first }}{{ ev.inspector.last_name|first }}
+                                </div>
+                                <div>
+                                    <span class="block font-bold text-slate-800 text-xs">{{ ev.inspector.get_full_name }}</span>
+                                    <span class="block text-[9px] text-slate-400">ID: {{ ev.inspector.username }}</span>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- LOCAL / CITA -->
+                        <td class="px-6 py-2 md:py-4 block md:table-cell">
+                            <span class="block font-bold text-slate-700 text-xs truncate max-w-[200px]" title="{{ ev.turno.establecimiento.nombre_comercial }}">
+                                {{ ev.turno.establecimiento.nombre_comercial }}
+                            </span>
+                            <span class="block text-[10px] text-slate-400 mt-0.5">RUC: {{ ev.turno.establecimiento.propietario.perfil.ruc|default:"--" }}</span>
+                        </td>
+
+                        <!-- EVENTO BADGE -->
+                        <td class="px-6 py-2 md:py-4 block md:table-cell">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold badge-{{ ev.tipo_evento }}">
+                                {{ ev.tipo_evento }}
+                            </span>
+                        </td>
+
+                        <!-- COORDENADAS -->
+                        <td class="px-6 py-2 md:py-4 block md:table-cell font-mono text-[10px] text-slate-500">
+                            {{ ev.latitud|floatformat:6 }}, {{ ev.longitud|floatformat:6 }}
+                        </td>
+
+                        <!-- PAYLOAD -->
+                        <td class="px-6 py-2 md:py-4 block md:table-cell">
+                            <div class="flex items-center gap-3 text-xs text-slate-500">
+                                {% if ev.metadata.bateria %}
+                                    <span class="flex items-center gap-1" title="Batería Dispositivo">
+                                        <i class="bi bi-battery-full text-slate-400"></i> {{ ev.metadata.bateria }}
+                                    </span>
+                                {% endif %}
+                                {% if ev.metadata.offline %}
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-50 text-red-600 text-[9px] font-bold border border-red-100" title="Guardado sin conexión, sincronizado después">
+                                        OFFLINE
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 text-[9px] font-bold border border-emerald-100" title="Sincronizado en tiempo real">
+                                        ONLINE
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- ACCIONES -->
+                        <td class="px-6 py-4 text-right block md:table-cell">
+                            <button onclick="openLocationModal({{ ev.latitud }}, {{ ev.longitud }}, '{{ ev.inspector.get_full_name }}', '{{ ev.tipo_evento }}', '{{ ev.turno.establecimiento.nombre_comercial|escapejs }}')" 
+                                    class="px-3 py-1 bg-white border border-slate-200 hover:border-slate-800 text-slate-600 hover:text-slate-900 text-xs font-bold rounded-lg shadow-sm transition-all flex items-center gap-1.5 ml-auto apple-btn">
+                                <i class="bi bi-geo-alt-fill text-brand-red"></i> Rastrear
+                            </button>
+                        </td>
+
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-20 text-center bg-white">
+                            <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300 border border-slate-100">
+                                <i class="bi bi-crosshair text-3xl"></i>
+                            </div>
+                            <p class="text-slate-500 font-medium">No se registraron transmisiones GPS bajo los filtros actuales.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PAGINACIÓN -->
+        {% if eventos.has_other_pages %}
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+            <span class="text-xs text-slate-500 font-medium">
+                Pág {{ eventos.number }} de {{ eventos.paginator.num_pages }}
+            </span>
+            
+            <div class="flex gap-2">
+                {% if eventos.has_previous %}
+                <a href="?page={{ eventos.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if inspector_sel %}&inspector={{ inspector_sel }}{% endif %}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if desde_sel %}&desde={{ desde_sel }}{% endif %}{% if hasta_sel %}&hasta={{ hasta_sel }}{% endif %}" class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-brand-red transition-colors">Anterior</a>
+                {% endif %}
+                
+                {% if eventos.has_next %}
+                <a href="?page={{ eventos.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if inspector_sel %}&inspector={{ inspector_sel }}{% endif %}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if desde_sel %}&desde={{ desde_sel }}{% endif %}{% if hasta_sel %}&hasta={{ hasta_sel }}{% endif %}" class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-brand-red transition-colors">Siguiente</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- MODAL MAPA OPERATIVO (APPLE STYLE GLASSMORPHISM BACKDROP) -->
+<div id="map-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md hidden opacity-0 transition-opacity duration-300">
+    <div class="bg-white w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 border border-slate-100">
+        <!-- Header Modal -->
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                    <i class="bi bi-map-fill text-brand-red animate-pulse"></i> Auditoría Física de Ubicación
+                </h3>
+                <p id="modal-subtitle" class="text-xs text-slate-500 mt-0.5">Visualizador de suceso en Tulcán</p>
+            </div>
+            <button onclick="closeLocationModal()" class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-600 shadow-sm transition-colors apple-btn">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        
+        <!-- Mapa Container -->
+        <div class="p-6">
+            <div id="mapa-inspect" class="bg-slate-100 border border-slate-200 shadow-sm"></div>
+            
+            <div class="mt-4 flex flex-wrap gap-4 text-xs font-medium text-slate-500 justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="bi bi-info-circle-fill text-blue-500"></i>
+                    <span>Precisión geográfica referida por antena satelital móvil.</span>
+                </div>
+                <div id="modal-coords" class="font-mono text-slate-400">Lat: 0.00, Lon: 0.00</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JS para Rastrear Ubicaciones -->
+<script src="{% static 'js/leaflet.1.9.4.min.js' %}"></script>
+
+<!-- Chart.js para Métricas Visuales (Local) -->
+<script src="{% static 'js/chart.4.4.7.min.js' %}"></script>
+
+<script>
+    // CONTROL DE PESTAÑAS (TAB SWITCHER)
+    function switchTab(tabId) {
+        // Desactivar todos los botones
+        document.querySelectorAll('.segment-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        // Ocultar contenidos
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+            content.style.display = 'none';
+        });
+        
+        // Activar seleccionado
+        const selectedBtn = document.getElementById(`tab-${tabId}-btn`);
+        const selectedContent = document.getElementById(`tab-${tabId}`);
+        
+        if (selectedBtn && selectedContent) {
+            selectedBtn.classList.add('active');
+            selectedContent.style.display = 'block';
+            setTimeout(() => {
+                selectedContent.classList.add('active');
+            }, 50);
+        }
+    }
+
+    // ==========================================================================
+    //                        RENDERIZADO DE GRÁFICOS (CHART.JS)
+    // ==========================================================================
+    document.addEventListener("DOMContentLoaded", function() {
+        
+        // 1. Gráfico de Resultados (Donut Chart)
+        const ctxOutcomes = document.getElementById('chartOutcomes');
+        if (ctxOutcomes) {
+            new Chart(ctxOutcomes, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Aprobados', 'Reprobados', 'Ausentes', 'Cancelados'],
+                    datasets: [{
+                        data: [
+                            {{ stats_outcomes.terminados|default:0 }},
+                            {{ stats_outcomes.reprobados|default:0 }},
+                            {{ stats_outcomes.ausentes|default:0 }},
+                            {{ stats_outcomes.cancelados|default:0 }}
+                        ],
+                        backgroundColor: ['#10B981', '#EF4444', '#F59E0B', '#64748B'],
+                        borderWidth: 3,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 10,
+                                font: { size: 9, weight: '600' },
+                                padding: 15
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // 2. Gráfico de Riesgo Territorial (Bar Chart)
+        const ctxRisk = document.getElementById('chartRiskParroquias');
+        if (ctxRisk) {
+            new Chart(ctxRisk, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        {% for rp in risk_parroquias %}
+                            '{{ rp.nombre|escapejs }}',
+                        {% endfor %}
+                    ],
+                    datasets: [{
+                        label: 'Locales Reprobados',
+                        data: [
+                            {% for rp in risk_parroquias %}
+                                {{ rp.reprobados }},
+                            {% endfor %}
+                        ],
+                        backgroundColor: '#EF4444',
+                        borderRadius: 8,
+                        barThickness: 20
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(0, 0, 0, 0.04)' },
+                            ticks: { font: { size: 9 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 9 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Gráfico de Trabajo Comparativo (Horizontal Bar Chart)
+        const ctxWorkload = document.getElementById('chartInspectorsWorkload');
+        if (ctxWorkload) {
+            new Chart(ctxWorkload, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        {% for stats in inspectores_stats %}
+                            '{{ stats.user.get_full_name|escapejs }}',
+                        {% endfor %}
+                    ],
+                    datasets: [{
+                        label: 'Turnos Completados',
+                        data: [
+                            {% for stats in inspectores_stats %}
+                                {{ stats.total_completados }},
+                            {% endfor %}
+                        ],
+                        backgroundColor: '#3B82F6',
+                        borderRadius: 8,
+                        barThickness: 24
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(0, 0, 0, 0.04)' },
+                            ticks: { font: { size: 9 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 9 } }
+                        }
+                    }
+                }
+            });
+        }
+    });
+
+    // ==========================================================================
+    //                        MODAL MAPA INTERACTIVO (LEAFLET)
+    // ==========================================================================
+    let activeMap = null;
+    let activeMarker = null;
+
+    function openLocationModal(lat, lon, inspectorName, eventType, localName) {
+        const modal = document.getElementById('map-modal');
+        const subtitle = document.getElementById('modal-subtitle');
+        const coordsText = document.getElementById('modal-coords');
+        
+        subtitle.innerText = `${eventType} | ${inspectorName} en: "${localName}"`;
+        coordsText.innerText = `Lat: ${lat.toFixed(6)}, Lon: ${lon.toFixed(6)}`;
+        
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            modal.classList.remove('opacity-0');
+            modal.firstElementChild.classList.remove('scale-95');
+        }, 50);
+
+        setTimeout(() => {
+            if (!activeMap) {
+                activeMap = L.map('mapa-inspect').setView([lat, lon], 17);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                }).addTo(activeMap);
+            } else {
+                activeMap.setView([lat, lon], 17);
+            }
+            
+            activeMap.invalidateSize();
+
+            if (activeMarker) {
+                activeMap.removeLayer(activeMarker);
+            }
+            
+            activeMarker = L.marker([lat, lon]).addTo(activeMap)
+                .bindPopup(`<b>${inspectorName}</b><br>${eventType}<br><small>${localName}</small>`)
+                .openPopup();
+        }, 150);
+    }
+
+    function closeLocationModal() {
+        const modal = document.getElementById('map-modal');
+        modal.classList.add('opacity-0');
+        modal.firstElementChild.classList.add('scale-95');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
+    }
+    
+    document.getElementById('map-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeLocationModal();
+        }
+    });
+</script>
+{% endblock %}

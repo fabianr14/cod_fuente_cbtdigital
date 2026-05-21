@@ -4,12 +4,13 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import Point
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, ProtectedError
 from django.http import JsonResponse
 from datetime import date
 from django.core.paginator import Paginator
 
 from ..models import Establecimiento, Turno, AgendaDiaria, TipoEstablecimiento, OPCIONES_PARROQUIA, Notificacion, PerfilUsuario
+from ..forms import TipoEstablecimientoForm
 
 def es_staff(user): return user.is_staff
 
@@ -63,6 +64,10 @@ def detalle_establecimiento(request, local_id):
         lat = request.POST.get('latitud')
         lon = request.POST.get('longitud')
         if lat and lon:
+            from ..utils import validar_coordenadas_canton_tulcan
+            if not validar_coordenadas_canton_tulcan(lat, lon):
+                messages.error(request, "❌ Ubicación Inválida: Las coordenadas seleccionadas se encuentran fuera de la jurisdicción del Cantón Tulcán.")
+                return redirect('detalle_establecimiento', local_id=local.id)
             try:
                 local.ubicacion = Point(float(lon), float(lat), srid=4326)
                 local.ubicacion_verificada = True 
@@ -91,6 +96,8 @@ def eliminar_establecimiento(request, local_id):
         try:
             local.delete()
             messages.success(request, f"El establecimiento '{nombre}' ha sido eliminado correctamente.")
+        except ProtectedError:
+            messages.error(request, f"⚠️ No se puede eliminar: El establecimiento '{nombre}' tiene un historial de inspecciones registrado que debe conservarse por motivos de auditoría.")
         except Exception as e:
             messages.error(request, f"Error al eliminar: {str(e)}")
             
@@ -130,7 +137,7 @@ def traspasar_establecimiento(request, local_id):
                     username=cedula, email=email, password=cedula,
                     first_name=nombres, last_name=apellidos
                 )
-                PerfilUsuario.objects.create(user=nuevo_user, ruc=cedula, telefono=telefono)
+                PerfilUsuario.objects.create(user=nuevo_user, ruc=cedula, telefono=telefono, requiere_cambio_password=True)
                 local.propietario = nuevo_user
                 local.save()
                 messages.success(request, f"Usuario creado y traspaso realizado. Bienvenido {nombres}.")
@@ -171,6 +178,19 @@ def buscar_local_presencial(request):
 @user_passes_test(es_staff)
 def agendar_presencial_detalle(request, local_id):
     local = get_object_or_404(Establecimiento, id=local_id)
+    
+    # Validar si el establecimiento ya tiene una inspección aprobada este año natural
+    current_year = date.today().year
+    aprobado_este_año = Turno.objects.filter(
+        establecimiento=local,
+        estado='TERMINADO',
+        agenda__fecha__year=current_year
+    ).exists()
+    
+    if aprobado_este_año:
+        messages.warning(request, f"El establecimiento '{local.nombre_comercial}' ya tiene una inspección APROBADA (TERMINADA) para el año natural en curso ({current_year}). No se permite agendar nuevos turnos.")
+        return redirect('detalle_establecimiento', local_id=local.id)
+
     turno_activo = Turno.objects.filter(establecimiento=local, estado__in=['PENDIENTE', 'CONFIRMADO'], agenda__fecha__gte=date.today()).first()
     
     if turno_activo:
@@ -210,3 +230,45 @@ def agendar_presencial_detalle(request, local_id):
         if bloques: opciones.append({'info': ag, 'bloques': bloques})
 
     return render(request, 'staff/agendar_presencial.html', {'local': local, 'opciones': opciones})
+
+@login_required
+@user_passes_test(es_staff)
+def gestion_tipos(request):
+    if request.method == 'POST':
+        form = TipoEstablecimientoForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Tipo agregado correctamente.")
+            return redirect('gestion_tipos')
+    else:
+        form = TipoEstablecimientoForm()
+    tipos = TipoEstablecimiento.objects.all().order_by('nombre')
+    return render(request, 'staff/gestion_tipos.html', {'form': form, 'tipos': tipos})
+
+@login_required
+@user_passes_test(es_staff)
+def editar_tipo(request, tipo_id):
+    tipo = get_object_or_404(TipoEstablecimiento, id=tipo_id)
+    if request.method == 'POST':
+        form = TipoEstablecimientoForm(request.POST, instance=tipo)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Tipo actualizado correctamente.")
+            return redirect('gestion_tipos')
+    else:
+        form = TipoEstablecimientoForm(instance=tipo)
+    return render(request, 'staff/editar_tipo.html', {'form': form, 'tipo': tipo})
+
+@login_required
+@user_passes_test(es_staff)
+def eliminar_tipo(request, tipo_id):
+    tipo = get_object_or_404(TipoEstablecimiento, id=tipo_id)
+    try:
+        tipo.delete()
+        messages.success(request, "Tipo eliminado correctamente.")
+    except ProtectedError:
+        messages.error(request, "⚠️ No se puede eliminar: Existen locales registrados con este tipo.")
+    except Exception as e:
+        messages.error(request, f"Error al eliminar: {e}")
+        
+    return redirect('gestion_tipos')

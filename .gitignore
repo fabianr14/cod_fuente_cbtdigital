@@ -1,0 +1,39 @@
+# ==============================================================================
+#                      CBT DIGITAL - GITIGNORE OFICIAL DE PRODUCCIÓN
+# ==============================================================================
+
+# --- 1. Secretos y Credenciales ---
+.env
+nginx/certs/private.key
+nginx/certs/certificate.crt
+
+# --- 2. Base de Datos Local ---
+db.sqlite3
+
+# --- 3. Archivos Temporales e Logs ---
+logs/
+backups/
+*.log
+
+# --- 4. Python & Django Internals ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+
+# --- 5. Archivos Estáticos Recopilados ---
+staticfiles/
+
+# --- 6. Configuración de Sistemas / Entornos ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

@@ -66,10 +66,10 @@ class NuevoInspectorForm(forms.ModelForm):
         
         if commit:
             user.save()
-            # Perfil básico para inspector
+            # Perfil básico para inspector (RUC Único basado en ID)
             PerfilUsuario.objects.create(
                 user=user,
-                ruc="INSTITUCIONAL", 
+                ruc=f"I-{user.username}"[:13], 
                 telefono=self.cleaned_data['telefono']
             )
         return user
@@ -347,3 +347,12 @@ class RequisitoLegalForm(forms.ModelForm):
             'titulo': forms.TextInput(attrs={'class': 'form-control font-bold', 'placeholder': 'Ej: Extintor PQS'}),
             'contenido': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Debe ser de 10 libras, recargado anualmente...'}),
         }
+
+class CargaMasivaForm(forms.Form):
+    archivo_excel = forms.FileField(
+        label="Archivo Excel (.xlsx)",
+        widget=forms.FileInput(attrs={
+            'class': 'form-control bg-white text-slate-800 border-slate-300 rounded-xl w-full',
+            'accept': '.xlsx'
+        })
+    )

@@ -1,0 +1,237 @@
+{% extends 'base_citizen.html' %}
+{% block title %}Mi Perfil - CBT{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto animate-in fade-in zoom-in duration-300">
+    
+    <!-- ENCABEZADO (Obsidian & Fire Red) -->
+    <div class="glass-card rounded-[2.5rem] p-6 sm:p-8 mb-8 flex items-center border border-white/10 shadow-lg">
+        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 text-white flex items-center justify-center shadow-sm mr-4 shrink-0">
+            <i class="bi bi-person-circle text-2xl"></i>
+        </div>
+        <div>
+            <h6 class="text-red-500 font-black text-xs tracking-widest uppercase mb-0.5">Cuenta Personal</h6>
+            <h2 class="text-2xl font-black text-white tracking-tight">Configuración de Perfil</h2>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- COLUMNA IZQUIERDA: IDENTIDAD -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="glass-card border border-white/10 rounded-[2.5rem] shadow-lg p-6 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-white/5 to-transparent"></div>
+                <div class="relative z-10">
+                    <div class="w-24 h-24 bg-white/10 border-4 border-white/15 rounded-full shadow-lg flex items-center justify-center mx-auto mb-4 text-white text-4xl font-black select-none">
+                        {{ user.first_name|first }}
+                    </div>
+                    <h3 class="text-xl font-black text-white leading-tight mb-1">{{ user.first_name }} {{ user.last_name }}</h3>
+                    <p class="text-xs text-slate-400 font-medium mb-4">Miembro desde {{ user.date_joined|date:"M Y" }}</p>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black border uppercase tracking-wide shadow-sm bg-red-500/10 text-red-400 border-red-500/25">
+                        {{ tipo_usuario }}
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Tarjeta Locales Registrados -->
+            <div class="glass-card border border-white/10 rounded-[2.5rem] shadow-lg p-5">
+                <div class="flex justify-between items-center mb-4">
+                    <h6 class="text-xs font-black text-slate-400 uppercase tracking-wider">Mis Propiedades</h6>
+                    <span class="bg-white/5 text-slate-300 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-white/10">{{ locales|length }}</span>
+                </div>
+                <div class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                    {% for local in locales %}
+                    <div class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.04] transition-colors border border-transparent hover:border-white/5 group cursor-default">
+                        <div class="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 group-hover:text-red-500 transition-colors shrink-0 shadow-sm">
+                            <i class="bi bi-shop"></i>
+                        </div>
+                        <div class="overflow-hidden">
+                            <div class="text-sm font-black text-white truncate">{{ local.nombre_comercial }}</div>
+                            <div class="text-[10px] text-slate-400 truncate">{{ local.direccion }}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-8 text-slate-500 text-xs">
+                        <i class="bi bi-building-dash text-2xl block mb-2 opacity-50"></i>Sin locales registrados.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: FORMULARIO -->
+        <div class="lg:col-span-8">
+            <div class="glass-card border border-white/10 rounded-[2.5rem] shadow-lg overflow-hidden">
+                
+                <div class="px-8 py-6 border-b border-white/10 flex flex-wrap justify-between items-center bg-white/[0.02] gap-2">
+                    <h3 class="font-black text-white text-base uppercase tracking-wide flex items-center gap-2">
+                        <i class="bi bi-person-lines-fill text-red-500"></i> Información de Cuenta
+                    </h3>
+                    {% if puede_editar or user.is_superuser %}
+                    <span class="flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-black rounded-full border border-emerald-500/20 w-full sm:w-auto justify-center">
+                        <i class="bi bi-unlock-fill"></i> Edición Habilitada
+                    </span>
+                    {% else %}
+                    <span class="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-black rounded-full border border-red-500/20 w-full sm:w-auto justify-center" title="Bloqueado por 90 días tras actualización">
+                        <i class="bi bi-lock-fill"></i> Edición Bloqueada (Restan {{ dias_restantes }} días)
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="p-6 md:p-8">
+                    <form method="POST" id="profileForm" novalidate>
+                        {% csrf_token %}
+
+                        <!-- SECCIÓN 1: DATOS PROTEGIDOS -->
+                        <div class="mb-8">
+                            <h6 class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                <i class="bi bi-shield-check"></i> Identificación (No Editable)
+                            </h6>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white/[0.02] p-6 rounded-2xl border border-white/10">
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-black text-slate-400 uppercase">Nombres</label>
+                                    <div class="font-black text-white border-b border-white/10 pb-1 text-sm">{{ form.first_name.value }}</div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-black text-slate-400 uppercase">Apellidos</label>
+                                    <div class="font-black text-white border-b border-white/10 pb-1 text-sm">{{ form.last_name.value }}</div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-black text-slate-400 uppercase">Usuario</label>
+                                    <div class="font-black text-white font-mono bg-white/5 px-2.5 py-1 rounded border border-white/10 text-sm w-max">{{ user.username }}</div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-black text-slate-400 uppercase">RUC Registrado</label>
+                                    <div class="font-black text-white font-mono bg-white/5 px-2.5 py-1 rounded border border-white/10 text-sm w-max">{{ form.ruc_readonly.value }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECCIÓN 2: CONTACTO (EDITABLE) -->
+                        <div class="mb-6">
+                            <h6 class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                <i class="bi bi-pencil-square"></i> Contacto (Editable)
+                            </h6>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <!-- Email -->
+                                <div>
+                                    <label class="block text-xs font-black text-slate-400 uppercase mb-1.5 ml-1">Correo Electrónico</label>
+                                    <div class="relative group">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-red-500 transition-colors"><i class="bi bi-envelope"></i></span>
+                                        <input type="email" name="email" value="{{ form.email.value }}" 
+                                               class="w-full pl-10 pr-3 py-3 bg-white/5 border {% if form.email.errors %}border-red-500/50 bg-red-500/10 text-red-200{% else %}border-white/10 text-white focus:border-red-500{% endif %} rounded-xl text-sm focus:ring-2 focus:ring-red-500/20 outline-none transition-all" 
+                                               {% if not puede_editar and not user.is_superuser %}disabled{% else %}required{% endif %}>
+                                    </div>
+                                    {% if form.email.errors %}
+                                        <p class="text-[10px] text-red-400 font-black mt-1 ml-1">{{ form.email.errors.0 }}</p>
+                                    {% else %}
+                                        <p class="text-[10px] text-slate-400 mt-1 ml-1">Para notificaciones oficiales.</p>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Teléfono -->
+                                <div>
+                                    <label class="block text-xs font-black text-slate-400 uppercase mb-1.5 ml-1">Teléfono Celular</label>
+                                    <div class="relative group">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 group-focus-within:text-red-500 transition-colors"><i class="bi bi-whatsapp"></i></span>
+                                        <input type="text" name="telefono" value="{{ form.telefono.value }}" 
+                                               class="w-full pl-10 pr-3 py-3 bg-white/5 border {% if form.telefono.errors %}border-red-500/50 bg-red-500/10 text-red-200{% else %}border-white/10 text-white focus:border-red-500{% endif %} rounded-xl text-sm focus:ring-2 focus:ring-red-500/20 outline-none transition-all" 
+                                               {% if not puede_editar and not user.is_superuser %}disabled{% else %}required{% endif %}>
+                                    </div>
+                                    {% if form.telefono.errors %}
+                                        <p class="text-[10px] text-red-400 font-black mt-1 ml-1">{{ form.telefono.errors.0 }}</p>
+                                    {% else %}
+                                        <p class="text-[10px] text-slate-400 mt-1 ml-1">Solo números (10 dígitos).</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-6 border-t border-white/10 mt-8">
+                            {% if puede_editar or user.is_superuser %}
+                            <button type="button" onclick="validarYAbrirModal()" class="px-8 py-3 bg-red-600 hover:bg-red-500 text-white font-black rounded-xl shadow-lg shadow-red-900/20 hover:shadow-red-500/40 transition-all transform active:scale-95 flex items-center gap-2 cursor-pointer border border-red-500/30">
+                                <i class="bi bi-save"></i> Guardar Cambios
+                            </button>
+                            {% else %}
+                            <button type="button" disabled class="px-8 py-3 bg-white/5 text-slate-500 font-black rounded-xl flex items-center gap-2 cursor-not-allowed opacity-50 border border-white/5">
+                                <i class="bi bi-lock-fill"></i> Edición Inhabilitada
+                            </button>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL DE CONFIRMACIÓN (Obsidian style) -->
+<div id="confirmModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-4 transition-opacity duration-300 opacity-0">
+    <div class="bg-slate-900 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-all duration-300 border border-white/10 relative">
+        <div class="h-1.5 w-full bg-gradient-to-r from-red-500 to-orange-500"></div>
+        <div class="p-8 text-center">
+            <div class="w-16 h-16 bg-red-500/10 text-red-400 rounded-full flex items-center justify-center mx-auto mb-5 border border-red-500/20 shadow-sm">
+                <i class="bi bi-shield-lock text-3xl"></i>
+            </div>
+            <h3 class="font-black text-white text-xl mb-2">¿Confirmar Cambios?</h3>
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 mb-6 text-left">
+                <p class="text-xs text-slate-300 flex gap-2">
+                    <i class="bi bi-check-circle-fill text-emerald-400 mt-0.5 shrink-0"></i> 
+                    <span>Sus datos de contacto se actualizarán de forma inmediata en el sistema.</span>
+                </p>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="cerrarModal()" class="w-full py-3 rounded-xl border border-white/10 text-slate-300 font-bold text-sm hover:bg-white/5 transition-colors">Revisar</button>
+                <button onclick="enviarFormulario()" class="w-full py-3 rounded-xl bg-red-600 text-white font-black text-sm hover:bg-red-500 border border-red-500/30 shadow-lg shadow-red-500/20 transition-all transform active:scale-95">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById('confirmModal');
+    const modalPanel = modal.querySelector('div'); 
+    const form = document.getElementById('profileForm');
+
+    function validarYAbrirModal() {
+        if (form.checkValidity()) {
+            abrirModal();
+        } else {
+            form.reportValidity();
+        }
+    }
+
+    function abrirModal() {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex'); 
+        setTimeout(() => {
+            modal.classList.remove('opacity-0');
+            modalPanel.classList.remove('scale-95');
+            modalPanel.classList.add('scale-100');
+        }, 10);
+    }
+
+    function cerrarModal() {
+        modal.classList.add('opacity-0');
+        modalPanel.classList.remove('scale-100');
+        modalPanel.classList.add('scale-95');
+        setTimeout(() => {
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }, 300);
+    }
+
+    function enviarFormulario() {
+        if (typeof showLoader === 'function') showLoader();
+        form.submit();
+    }
+    
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            cerrarModal();
+        }
+    });
+</script>
+{% endblock %}

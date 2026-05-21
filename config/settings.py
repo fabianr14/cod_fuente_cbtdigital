@@ -12,12 +12,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 #                            SEGURIDAD Y ENTORNO
 # ==============================================================================
 
-SECRET_KEY = os.environ.get("SECRET_KEY", "django-insecure-dev-key")
 DEBUG = bool(int(os.environ.get("DEBUG", 0)))
+
+SECRET_KEY = os.environ.get("SECRET_KEY") or os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured("La variable de entorno SECRET_KEY debe estar configurada en producción.")
+    SECRET_KEY = "django-insecure-dev-key"
 
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost").split(",")
 CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost").split(",")
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Dominio dinámico para notificaciones transaccionales por correo electrónico
+SITE_URL = os.environ.get("SITE_URL", "https://cbtagendamiento.org")
 
 # ==============================================================================
 #                            APLICACIONES
@@ -52,6 +61,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.ForcePasswordChangeMiddleware',
+    'core.middleware.SafeRedirectMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -141,7 +151,9 @@ else:
 #                            SEGURIDAD
 # ==============================================================================
 
-if not DEBUG:
+import sys
+TESTING = 'test' in sys.argv or any('pytest' in arg for arg in sys.argv) or 'pytest' in sys.modules
+if not DEBUG and not TESTING:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
@@ -181,11 +193,36 @@ LOGGING = {
             'formatter': 'auditoria_format',
             'encoding': 'utf8',
         },
+        'django_error_file': {
+            'level': 'ERROR',
+            'class': 'logging.handlers.TimedRotatingFileHandler',
+            'filename': os.path.join(LOGS_DIR, 'django_error.log'),
+            'when': 'midnight',
+            'interval': 1,
+            'backupCount': 30,  # 30 días de retención para depuración técnica
+            'formatter': 'auditoria_format',
+            'encoding': 'utf8',
+        },
+        'console': {
+            'level': 'INFO',
+            'class': 'logging.StreamHandler',
+            'formatter': 'auditoria_format',
+        },
     },
     'loggers': {
         'auditoria': {
-            'handlers': ['auditoria_file'],
+            'handlers': ['auditoria_file', 'console'],
             'level': 'INFO',
+            'propagate': False,
+        },
+        'django': {
+            'handlers': ['django_error_file', 'console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+        'django.request': {
+            'handlers': ['django_error_file', 'console'],
+            'level': 'ERROR',
             'propagate': False,
         },
     },

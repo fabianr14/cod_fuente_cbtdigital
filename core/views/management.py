@@ -1,90 +1,32 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from django.db.models import Q, ProtectedError
+from django.db.models import Q, ProtectedError, Count
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import Point
 from datetime import date
 from django.db import transaction
+from django.core.paginator import Paginator
 
 from ..forms import (
-    AltaContribuyenteForm, TipoEstablecimientoForm, EditarUsuarioForm, NuevoInspectorForm
+    AltaContribuyenteForm, TipoEstablecimientoForm, EditarUsuarioForm, NuevoInspectorForm, CargaMasivaForm
 )
 from ..models import (
-    Establecimiento, TipoEstablecimiento, AgendaDiaria, Turno, OPCIONES_PARROQUIA, Notificacion
+    Establecimiento, TipoEstablecimiento, AgendaDiaria, Turno, OPCIONES_PARROQUIA, Notificacion, PerfilUsuario
 )
+from ..utils import enviar_correo_html
+import openpyxl
 
 def es_staff(user): return user.is_staff
 def es_superuser(user): return user.is_superuser
 
 # --- VENTANILLA ---
-@login_required
-@user_passes_test(es_staff)
-def buscar_local_presencial(request):
-    query = request.GET.get('q')
-    locales = []
-    if query:
-        locales = Establecimiento.objects.filter(
-            Q(propietario__perfil__ruc__icontains=query) |
-            Q(nombre_comercial__icontains=query)
-        )[:10]
-    return render(request, 'staff/buscar_local.html', {'locales': locales, 'query': query})
-
-@login_required
-@user_passes_test(es_staff)
-def agendar_presencial_detalle(request, local_id):
-    local = get_object_or_404(Establecimiento, id=local_id)
-    
-    # Validación de turno activo
-    turno_activo = Turno.objects.filter(establecimiento=local, estado__in=['PENDIENTE', 'CONFIRMADO'], agenda__fecha__gte=date.today()).first()
-    if turno_activo:
-        return render(request, 'staff/agendar_presencial.html', {'local': local, 'turno_activo': turno_activo, 'opciones': None})
-
-    agendas = AgendaDiaria.objects.filter(parroquia_destino=local.parroquia, fecha__gte=date.today(), cupos_habilitados=True).order_by('fecha')
-
-    if request.method == 'POST':
-        with transaction.atomic():
-            agenda = AgendaDiaria.objects.select_for_update().get(id=request.POST.get('agenda_id'))
-            bloque = request.POST.get('bloque')
-            
-            ocupados = Turno.objects.filter(agenda=agenda, bloque=bloque).exclude(estado='CANCELADO').count()
-            cap = agenda.capacidad_manana if bloque == 'MANANA' else agenda.capacidad_tarde
-            
-            if ocupados >= cap:
-                messages.error(request, "Cupo lleno.")
-                return redirect('agendar_presencial_detalle', local_id=local.id)
-
-            Turno.objects.create(
-                agenda=agenda, establecimiento=local, bloque=bloque, estado='CONFIRMADO',
-                inspector=request.user, observaciones="VENTANILLA",
-                telefono_contacto=request.POST.get('telefono'), referencia_ubicacion=request.POST.get('referencia')
-            )
-            
-            Notificacion.objects.create(
-                usuario=local.propietario, titulo="Turno Asignado ✅",
-                mensaje=f"Confirmado turno presencial.", tipo="SUCCESS", link="/portal/"
-            )
-            messages.success(request, "Confirmado.")
-            return redirect('dashboard_staff')
-
-    opciones = []
-    for ag in agendas:
-        ocup_man = Turno.objects.filter(agenda=ag, bloque='MANANA').exclude(estado='CANCELADO').count()
-        ocup_tar = Turno.objects.filter(agenda=ag, bloque='TARDE').exclude(estado='CANCELADO').count()
-        
-        bloques = []
-        if ocup_man < ag.capacidad_manana:
-            bloques.append({'codigo': 'MANANA', 'label': 'MAÑANA', 'pct': int((ocup_man/ag.capacidad_manana)*100), 'ocupados': ocup_man, 'total': ag.capacidad_manana, 'hora': '09:00'})
-        if ocup_tar < ag.capacidad_tarde:
-            bloques.append({'codigo': 'TARDE', 'label': 'TARDE', 'pct': int((ocup_tar/ag.capacidad_tarde)*100), 'ocupados': ocup_tar, 'total': ag.capacidad_tarde, 'hora': '14:45'})
-            
-        if bloques: opciones.append({'info': ag, 'bloques': bloques})
-
-    return render(request, 'staff/agendar_presencial.html', {'local': local, 'opciones': opciones})
+# (Las funciones buscar_local_presencial y agendar_presencial_detalle fueron migradas y optimizadas en core/views/directory.py)
 
 # --- ALTA Y DIRECTORIO ---
 @login_required
 @user_passes_test(es_staff)
+@transaction.atomic
 def alta_contribuyente(request):
     if request.method == 'POST':
         form = AltaContribuyenteForm(request.POST)
@@ -93,43 +35,9 @@ def alta_contribuyente(request):
     else: form = AltaContribuyenteForm()
     return render(request, 'staff/alta_contribuyente.html', {'form': form})
 
-@login_required
-@user_passes_test(es_staff)
-def directorio_establecimientos(request):
-    query = request.GET.get('q', '')
-    filtro = request.GET.get('tipo', '')
-    locales = Establecimiento.objects.all().order_by('nombre_comercial')
-    
-    if query:
-        locales = locales.filter(Q(nombre_comercial__icontains=query) | Q(propietario__perfil__ruc__icontains=query))
-    if filtro:
-        locales = locales.filter(tipo_id=filtro)
-        
-    return render(request, 'staff/directorio.html', {'locales': locales, 'tipos': TipoEstablecimiento.objects.all(), 'query': query, 'filtro_tipo': int(filtro) if filtro else ''})
+# (La función directorio_establecimientos fue migrada y optimizada en core/views/directory.py)
 
-@login_required
-@user_passes_test(es_staff)
-def detalle_establecimiento(request, local_id):
-    local = get_object_or_404(Establecimiento, id=local_id)
-    historial = Turno.objects.filter(establecimiento=local).order_by('-agenda__fecha')
-    
-    if request.method == 'POST':
-        local.nombre_comercial = request.POST.get('nombre_comercial').upper()
-        local.razon_social = request.POST.get('razon_social').upper()
-        local.direccion = request.POST.get('direccion').upper()
-        local.parroquia = request.POST.get('parroquia')
-        if request.POST.get('tipo'): local.tipo_id = request.POST.get('tipo')
-        
-        lat = request.POST.get('latitud')
-        lon = request.POST.get('longitud')
-        if lat and lon:
-            try: local.ubicacion = Point(float(lon), float(lat), srid=4326); local.ubicacion_verificada = True 
-            except: pass
-
-        local.save(); messages.success(request, "Actualizado.")
-        return redirect('detalle_establecimiento', local_id=local.id)
-
-    return render(request, 'staff/detalle_local.html', {'local': local, 'historial': historial, 'tipos': TipoEstablecimiento.objects.all(), 'parroquias': OPCIONES_PARROQUIA})
+# (La función detalle_establecimiento fue migrada y optimizada en core/views/directory.py)
 
 # --- USUARIOS Y TIPOS ---
 @login_required
@@ -138,12 +46,12 @@ def gestion_usuarios(request):
     query = request.GET.get('q', '')
     
     if request.user.is_superuser:
-        usuarios = User.objects.exclude(pk=request.user.pk)
+        usuarios_list = User.objects.exclude(pk=request.user.pk)
     else:
-        usuarios = User.objects.filter(is_staff=False, is_superuser=False)
+        usuarios_list = User.objects.filter(is_staff=False, is_superuser=False)
     
     if query:
-        usuarios = usuarios.filter(
+        usuarios_list = usuarios_list.filter(
             Q(username__icontains=query) |
             Q(first_name__icontains=query) |
             Q(last_name__icontains=query) |
@@ -152,8 +60,14 @@ def gestion_usuarios(request):
             Q(perfil__telefono__icontains=query)
         ).distinct()
 
-    usuarios = usuarios.order_by('-date_joined')
-    return render(request, 'staff/gestion_usuarios.html', {'usuarios': usuarios, 'query': query})
+    usuarios_list = usuarios_list.order_by('-date_joined')
+    
+    from django.core.paginator import Paginator
+    paginator = Paginator(usuarios_list, 10)
+    page_number = request.GET.get('page')
+    usuarios_paginados = paginator.get_page(page_number)
+    
+    return render(request, 'staff/gestion_usuarios.html', {'usuarios': usuarios_paginados, 'query': query})
 
 @login_required
 @user_passes_test(es_staff)
@@ -164,6 +78,7 @@ def detalle_usuario(request, user_id):
 
 @login_required
 @user_passes_test(es_staff)
+@transaction.atomic
 def editar_usuario(request, user_id):
     usuario = get_object_or_404(User, pk=user_id)
     
@@ -214,6 +129,33 @@ def cambiar_rol(request, user_id):
 
 @login_required
 @user_passes_test(es_superuser)
+@transaction.atomic
+def restablecer_password(request, user_id):
+    usuario = get_object_or_404(User, pk=user_id)
+    
+    # La nueva clave es EXACTAMENTE el username con el que el usuario hace login
+    # Forzamos conversión a string y limpieza de cualquier espacio invisible
+    nueva_clave = str(usuario.username).strip()
+    
+    usuario.set_password(nueva_clave)
+    usuario.save()
+    
+    # Asegurar que el perfil existe y marcar cambio obligatorio
+    # Si se crea uno nuevo, usamos el username como RUC por defecto
+    perfil, created = PerfilUsuario.objects.get_or_create(
+        user=usuario,
+        defaults={'ruc': nueva_clave}
+    )
+    perfil.requiere_cambio_password = True
+    perfil.save()
+    
+    messages.success(request, f"ÉXITO: La contraseña de {usuario.first_name} ha sido restablecida.")
+    messages.info(request, f"La clave actual es ahora su número de usuario: {nueva_clave}")
+    
+    return redirect('detalle_usuario', user_id=usuario.id)
+
+@login_required
+@user_passes_test(es_superuser)
 def crear_inspector(request):
     if request.method == 'POST':
         form = NuevoInspectorForm(request.POST)
@@ -230,6 +172,7 @@ def crear_inspector(request):
 
 @login_required
 @user_passes_test(es_staff)
+@transaction.atomic
 def carga_masiva_locales(request):
     if request.method == 'POST':
         form = CargaMasivaForm(request.POST, request.FILES)
@@ -246,6 +189,8 @@ def carga_masiva_locales(request):
 
                 # Iterar filas (saltando la cabecera)
                 for index, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+                    if not row or row[0] is None or str(row[0]).strip() == "":
+                        continue
                     # Estructura esperada: 
                     # 0:CEDULA, 1:NOMBRES, 2:RUC, 3:RAZON, 4:COMERCIAL, 5:TIPO, 6:PARROQUIA_CODE, 7:DIRECCION, 8:TELEFONO
                     try:
@@ -270,9 +215,11 @@ def carga_masiva_locales(request):
                         if hasattr(user, 'perfil'):
                             user.perfil.ruc = ruc
                             user.perfil.telefono = telefono
+                            if created:
+                                user.perfil.requiere_cambio_password = True
                             user.perfil.save()
                         else:
-                            PerfilUsuario.objects.create(user=user, ruc=ruc, telefono=telefono)
+                            PerfilUsuario.objects.create(user=user, ruc=ruc, telefono=telefono, requiere_cambio_password=created)
 
                         # 3. Tipo Local (Buscar o Crear)
                         tipo_obj, _ = TipoEstablecimiento.objects.get_or_create(nombre=tipo_nombre)
@@ -307,8 +254,215 @@ def carga_masiva_locales(request):
 
             except Exception as e:
                 messages.error(request, f"Error leyendo el archivo: {e}")
-
     else:
         form = CargaMasivaForm()
 
     return render(request, 'staff/carga_masiva.html', {'form': form})
+
+@login_required
+@user_passes_test(es_staff)
+def marcar_ejecutada(request, turno_id):
+    if request.method == 'POST':
+        turno = get_object_or_404(Turno, id=turno_id)
+        
+        # Solo si es hoy o antes (no se puede ejecutar futuro)
+        if turno.agenda.fecha > date.today():
+            messages.error(request, "No puede ejecutar inspecciones futuras.")
+            return redirect('dashboard_staff')
+
+        turno.estado = 'EJECUTADA'
+        turno.save()
+        
+        # Notificar al ciudadano que la visita ocurrió
+        Notificacion.objects.create(
+            usuario=turno.establecimiento.propietario,
+            titulo="Visita Realizada 🚒",
+            mensaje="El inspector ha registrado la visita. Procesando informe final.",
+            tipo="INFO", link="/portal/"
+        )
+        messages.success(request, f"Visita a {turno.establecimiento.nombre_comercial} registrada. Pendiente N° Formulario.")
+            
+    return redirect('dashboard_staff')
+
+@login_required
+@user_passes_test(es_staff)
+def solicitudes_pendientes(request):
+    q = request.GET.get('q', '')
+    filtro_estado = request.GET.get('filtro', 'todos')
+    hoy = date.today()
+    
+    # Consulta Base (Solo Pendientes)
+    qs_base = Turno.objects.filter(estado='PENDIENTE').select_related('establecimiento__propietario__perfil', 'agenda')
+
+    # 1. Calcular Conteos para los Botones 
+    conteos = qs_base.aggregate(
+        total=Count('id'),
+        urgentes=Count('id', filter=Q(agenda__fecha__lte=hoy)), # Hoy o atrasados
+        manana=Count('id', filter=Q(bloque='MANANA')),
+        tarde=Count('id', filter=Q(bloque='TARDE'))
+    )
+
+    # 2. Aplicar Búsqueda
+    if q:
+        qs_base = qs_base.filter(
+            Q(establecimiento__nombre_comercial__icontains=q) |
+            Q(establecimiento__propietario__first_name__icontains=q) |
+            Q(establecimiento__propietario__last_name__icontains=q) |
+            Q(establecimiento__propietario__perfil__ruc__icontains=q)
+        )
+
+    # 3. Aplicar Filtro Seleccionado
+    if filtro_estado == 'urgente':
+        qs_base = qs_base.filter(agenda__fecha__lte=hoy)
+    elif filtro_estado == 'manana':
+        qs_base = qs_base.filter(bloque='MANANA')
+    elif filtro_estado == 'tarde':
+        qs_base = qs_base.filter(bloque='TARDE')
+        
+    # Ordenamiento: Fecha cercana -> Bloque -> ID
+    qs_base = qs_base.order_by('agenda__fecha', 'bloque', 'id')
+
+    # Paginación (10 elementos por página)
+    paginator = Paginator(qs_base, 10) 
+    page_number = request.GET.get('page')
+    pendientes_page = paginator.get_page(page_number)
+    
+    context = {
+        'pendientes': pendientes_page,
+        'query': q,
+        'filtro_actual': filtro_estado,
+        'hoy': hoy,
+        'conteos': conteos 
+    }
+        
+    return render(request, 'staff/solicitudes.html', context)
+
+@login_required
+@user_passes_test(es_staff)
+def gestion_inspecciones(request):
+    # PESTAÑA 1: PROGRAMADAS (Activas: Confirmadas Futuras/Hoy)
+    programadas = Turno.objects.filter(
+        estado='CONFIRMADO',
+        agenda__fecha__gte=date.today()
+    ).select_related('establecimiento__propietario', 'agenda').order_by('agenda__fecha', 'bloque')
+    
+    # PESTAÑA 2: HISTORIAL (Procesadas)
+    q_search = request.GET.get('q', '')
+    q_estado = request.GET.get('estado', '')
+    
+    # Base: Excluir lo que está pendiente o activo
+    historial_list = Turno.objects.exclude(
+        estado__in=['PENDIENTE', 'CONFIRMADO']
+    ).select_related(
+        'establecimiento__propietario__perfil', 
+        'agenda', 
+        'inspector'
+    ).order_by('-agenda__fecha', '-id') # Lo más reciente primero
+
+    # 1. Filtro de Texto (Búsqueda Profunda)
+    if q_search:
+        historial_list = historial_list.filter(
+            Q(establecimiento__nombre_comercial__icontains=q_search) |
+            Q(establecimiento__direccion__icontains=q_search) |
+            Q(establecimiento__propietario__perfil__ruc__icontains=q_search) |
+            Q(establecimiento__propietario__first_name__icontains=q_search) |
+            Q(establecimiento__propietario__last_name__icontains=q_search)
+        )
+    
+    # 2. Filtro de Estado
+    if q_estado and q_estado != 'TODOS':
+        historial_list = historial_list.filter(estado=q_estado)
+
+    # 3. Paginación (10 por página)
+    paginator = Paginator(historial_list, 10)
+    page_number = request.GET.get('page')
+    historial_page = paginator.get_page(page_number)
+
+    return render(request, 'staff/gestion_inspecciones.html', {
+        'programadas': programadas,
+        'historial': historial_page,
+        'filtros': {'q': q_search, 'estado': q_estado}
+    })
+
+@login_required
+@user_passes_test(es_staff)
+def cancelar_inspeccion_staff(request):
+    if request.method == 'POST':
+        turno_id = request.POST.get('turno_id')
+        motivo = request.POST.get('motivo')
+        
+        turno = get_object_or_404(Turno, id=turno_id)
+        
+        if turno.estado != 'CONFIRMADO':
+            messages.error(request, "Solo se pueden cancelar turnos confirmados.")
+            return redirect('gestion_inspecciones')
+
+        turno.estado = 'CANCELADO'
+        turno.motivo_cancelacion = motivo
+        turno.save()
+        
+        Notificacion.objects.create(
+            usuario=turno.establecimiento.propietario,
+            titulo="Inspección Cancelada ❌",
+            mensaje=f"Su turno ha sido cancelado. Motivo: {motivo}",
+            tipo="ERROR",
+            link="/portal/"
+        )
+        
+        # Intentar enviar correo si existe
+        email = turno.establecimiento.propietario.email
+        if email:
+            enviar_correo_html(email, "Cancelación de Inspección", {
+                'nombre': turno.establecimiento.propietario.first_name,
+                'mensaje_principal': f"La inspección programada para el {turno.agenda.fecha} ha sido cancelada.",
+                'estado': "CANCELADO",
+                'color_estado': "#dc3545",
+                'instrucciones': f"Motivo: {motivo}. Por favor agende nuevamente."
+            })
+
+        messages.success(request, "Inspección cancelada correctamente.")
+        
+    return redirect('gestion_inspecciones')
+
+@login_required
+@user_passes_test(es_staff)
+def cierre_inspecciones(request):
+    # 1. Capturar parámetros de filtro
+    q = request.GET.get('q', '')
+    estado_filter = request.GET.get('estado', 'todos') # 'todos', 'ruta', 'informe', 'observaciones'
+    
+    # 2. Consulta Base: Turnos activos para cierre u observaciones pendientes de subsanación
+    turnos_list = Turno.objects.filter(
+        estado__in=['CONFIRMADO', 'EJECUTADA', 'REPROBADO']
+    ).select_related(
+        'establecimiento__propietario__perfil', 
+        'agenda', 
+        'inspector'
+    ).order_by('agenda__fecha', 'bloque') # Prioridad por fecha
+    
+    # 3. Aplicar Filtros
+    if q:
+        turnos_list = turnos_list.filter(
+            Q(establecimiento__nombre_comercial__icontains=q) |
+            Q(establecimiento__propietario__perfil__ruc__icontains=q) |
+            Q(establecimiento__direccion__icontains=q) |
+            Q(numero_formulario__icontains=q)
+        )
+    
+    if estado_filter == 'ruta':
+        turnos_list = turnos_list.filter(estado='CONFIRMADO')
+    elif estado_filter == 'informe':
+        turnos_list = turnos_list.filter(estado='EJECUTADA')
+    elif estado_filter == 'observaciones':
+        turnos_list = turnos_list.filter(estado='REPROBADO')
+
+    # 4. Paginación (10 tarjetas por página para unificar con el requerimiento)
+    paginator = Paginator(turnos_list, 10) 
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'staff/cierre.html', {
+        'turnos': page_obj,
+        'query': q,
+        'estado_filter': estado_filter
+    })

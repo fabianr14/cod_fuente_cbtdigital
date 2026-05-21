@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Estilos globales personalizados (opcional) */
+body {
+    -webkit-tap-highlight-color: transparent;
+}

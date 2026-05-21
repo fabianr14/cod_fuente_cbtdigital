@@ -1,27 +1,50 @@
-{% extends 'base.html' %}
+{% extends 'base_staff.html' %}
 {% load static %}
 {% block title %}Directorio de Locales{% endblock %}
 
 {% block content %}
 <div class="max-w-7xl mx-auto">
 
-    <!-- Encabezado -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <!-- Encabezado & Filtros -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 border-b border-slate-100 pb-6">
         <div>
             <h1 class="text-2xl font-bold text-slate-800">Directorio de Establecimientos</h1>
             <p class="text-slate-500 text-sm">Gestión de locales, historial y propiedad.</p>
         </div>
         
-        <!-- Buscador -->
-        <div class="relative w-full md:w-96">
-            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
-            <input type="text" id="searchInput" onkeyup="filtrarTabla()" placeholder="Buscar por RUC, nombre o dueño..." 
-                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none transition-all text-sm">
-        </div>
+        <!-- Controles de Búsqueda y Filtro (Server-side) -->
+        <form method="GET" class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+            <!-- Buscar -->
+            <div class="relative w-full sm:w-80">
+                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" name="q" value="{{ query }}" placeholder="Buscar por RUC, nombre o dueño..." 
+                       class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none transition-all text-sm">
+                {% if query or filtro_tipo %}
+                <a href="{% url 'directorio_establecimientos' %}" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500" title="Limpiar Filtros">
+                    <i class="bi bi-x-circle-fill"></i>
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Filtrar por Tipo -->
+            <div class="w-full sm:w-56">
+                <select name="tipo" onchange="this.form.submit()" 
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none text-sm bg-white text-slate-700 font-medium">
+                    <option value="">Todos los tipos</option>
+                    {% for t in tipos %}
+                        <option value="{{ t.id }}" {% if t.id == filtro_tipo %}selected{% endif %}>{{ t.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-sm transition-all shadow-sm">
+                Buscar
+            </button>
+        </form>
     </div>
 
-    <!-- Tabla -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <!-- Tabla (Escritorio) -->
+    <div class="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse" id="tablaLocales">
                 <thead>
@@ -94,6 +117,84 @@
             </table>
         </div>
     </div>
+
+    <!-- Tarjetas (Móviles) -->
+    <div class="md:hidden space-y-4" id="contenedorTarjetas">
+        {% for local in locales %}
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 tarjeta-local-movil">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-base">{{ local.nombre_comercial }}</h3>
+                    <span class="text-xs text-slate-400 font-medium">{{ local.tipo.nombre }}</span>
+                </div>
+                <div>
+                    {% if local.ubicacion_verificada %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
+                            Verificado
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-100">
+                            Pendiente
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 border-t border-b border-slate-100 py-3 text-xs">
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Propietario</span>
+                    <p class="font-bold text-slate-700 leading-tight">{{ local.propietario.first_name }} {{ local.propietario.last_name }}</p>
+                    <p class="text-[10px] text-slate-400">{{ local.propietario.username }}</p>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Ubicación</span>
+                    <p class="font-bold text-slate-700">{{ local.parroquia }}</p>
+                    <p class="text-[10px] text-slate-400 truncate max-w-[140px]">{{ local.direccion }}</p>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Gestión</span>
+                <div class="flex gap-2">
+                    <button onclick="abrirModalTraspaso('{{ local.id }}', '{{ local.nombre_comercial }}', '{{ local.propietario.username }}')" 
+                            class="flex items-center gap-1 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold rounded-xl text-xs active:scale-95 transition-all">
+                        <i class="bi bi-arrow-left-right"></i> Traspasar
+                    </button>
+                    <button onclick="abrirModalEliminar('{{ local.id }}', '{{ local.nombre_comercial }}')" 
+                            class="flex items-center gap-1 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl text-xs active:scale-95 transition-all">
+                        <i class="bi bi-trash"></i> Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400">
+            <i class="bi bi-shop text-4xl mb-3 block"></i>
+            No hay establecimientos registrados.
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- PAGINACIÓN (Escritorio y Móvil) -->
+    {% if locales.has_other_pages %}
+    <div class="mt-6 bg-white border border-slate-200 rounded-2xl px-6 py-4 flex items-center justify-between shadow-sm">
+        <span class="text-xs text-slate-500 font-medium">
+            Página {{ locales.number }} de {{ locales.paginator.num_pages }}
+        </span>
+        
+        <div class="flex gap-2">
+            {% if locales.has_previous %}
+            <a href="?page={{ locales.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if filtro_tipo %}&tipo={{ filtro_tipo }}{% endif %}" 
+               class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-brand-red transition-colors">Anterior</a>
+            {% endif %}
+            
+            {% if locales.has_next %}
+            <a href="?page={{ locales.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if filtro_tipo %}&tipo={{ filtro_tipo }}{% endif %}" 
+               class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-brand-red transition-colors">Siguiente</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
 </div>
 
 <!-- ================= MODAL ELIMINAR ================= -->
@@ -199,17 +300,31 @@
     function filtrarTabla() {
         const input = document.getElementById("searchInput");
         const filter = input.value.toUpperCase();
+        
+        // 1. Filtrar tabla (Escritorio)
         const table = document.getElementById("tablaLocales");
-        const tr = table.getElementsByTagName("tr");
-
-        for (let i = 1; i < tr.length; i++) {
-            let tdText = tr[i].innerText;
-            if (tdText.toUpperCase().indexOf(filter) > -1) {
-                tr[i].style.display = "";
-            } else {
-                tr[i].style.display = "none";
+        if (table) {
+            const tr = table.getElementsByTagName("tr");
+            for (let i = 1; i < tr.length; i++) {
+                let tdText = tr[i].innerText;
+                if (tdText.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
             }
         }
+
+        // 2. Filtrar tarjetas (Móvil)
+        const cards = document.querySelectorAll(".tarjeta-local-movil");
+        cards.forEach(card => {
+            let cardText = card.innerText;
+            if (cardText.toUpperCase().indexOf(filter) > -1) {
+                card.style.display = "";
+            } else {
+                card.style.display = "none";
+            }
+        });
     }
 
     // --- MODALES ---

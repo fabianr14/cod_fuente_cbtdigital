@@ -1,10 +1,10 @@
 // ============================================================
-//  CBT Digital - Service Worker v7
+//  CBT Digital - Service Worker v9
 //  Estrategia dual: Cache-First para rutas de campo del inspector
 //  + Network-First para el resto de la aplicación
 // ============================================================
 
-const CACHE_NAME = 'cbt-portal-v8';
+const CACHE_NAME = 'cbt-portal-v9';
 
 // Recursos estáticos: siempre se precachean en la instalación
 const STATIC_ASSETS = [
@@ -81,7 +81,7 @@ self.addEventListener('fetch', event => {
     }
 
     // ── 3. Recursos de Mapas (Tiles) → Cache-First con caché dedicado ────────────
-    if (url.hostname === 'tile.openstreetmap.org') {
+    if (url.hostname === 'basemaps.cartocdn.com' || url.hostname === 'tile.openstreetmap.org') {
         event.respondWith(
             caches.match(event.request).then(cached => {
                 if (cached) return cached;

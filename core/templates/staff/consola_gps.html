@@ -777,9 +777,9 @@
         setTimeout(() => {
             if (!activeMap) {
                 activeMap = L.map('mapa-inspect').setView([lat, lon], 17);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
                     maxZoom: 19,
-                    attribution: '© OpenStreetMap'
+                    attribution: '© OpenStreetMap contributors © CARTO'
                 }).addTo(activeMap);
             } else {
                 activeMap.setView([lat, lon], 17);

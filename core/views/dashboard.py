@@ -209,7 +209,11 @@ def finalizar_turno(request, turno_id):
         try:
             if resultado == 'aprobado':
                 turno.estado = 'TERMINADO'
-                turno.observaciones_tecnicas = request.POST.get('motivo_reprobacion', '') # Observaciones
+                motivo_aprobacion = request.POST.get('motivo_reprobacion', '')
+                if motivo_aprobacion:
+                    turno.observaciones_tecnicas = motivo_aprobacion
+                elif not turno.observaciones_tecnicas:
+                    turno.observaciones_tecnicas = "Aprobado sin observaciones."
                 from django.utils import timezone
                 turno.fecha_finalizacion = timezone.now()
                 turno.save()

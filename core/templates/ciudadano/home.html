@@ -495,7 +495,7 @@
             "realizacion": "{{ t.agenda.fecha|date:'l, d \d\e F'|escapejs }}",
             "inspector": "{{ t.inspector.get_full_name|default:'Por asignar'|escapejs }}",
             "formulario": "{{ t.numero_formulario|default:'Pendiente'|escapejs }}",
-            "obs": "{{ t.observaciones|default:'En proceso de revisión.'|escapejs }}"
+            "obs": "{{ t.observaciones_tecnicas|default:t.observaciones|default:'En proceso de revisión.'|escapejs }}"
         },
         {% endfor %}
         {% for t in historial %}
@@ -505,7 +505,7 @@
             "realizacion": "{{ t.agenda.fecha|date:'l, d \d\e F'|escapejs }}",
             "inspector": "{{ t.inspector.get_full_name|default:'No registrado'|escapejs }}",
             "formulario": "{{ t.numero_formulario|default:'N/A'|escapejs }}",
-            "obs": "{{ t.observaciones|default:'Sin observaciones registradas.'|escapejs }}"
+            "obs": "{{ t.observaciones_tecnicas|default:t.observaciones|default:'Sin observaciones registradas.'|escapejs }}"
         },
         {% endfor %}
     };

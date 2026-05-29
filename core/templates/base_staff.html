@@ -77,21 +77,13 @@
         <!-- MENÚ CON ID PARA SCROLL AUTOMÁTICO -->
         <nav id="sidebar-menu" class="flex-1 overflow-y-auto py-6 px-4 space-y-8 custom-scrollbar">
             
-            <!-- GRUPO 1: PRINCIPAL -->
+            <!-- GRUPO 1: MONITOREO & CONTROL -->
             <div>
-                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Principal</div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Monitoreo & Control</div>
                 <div class="space-y-1">
                     <a href="{% url 'dashboard_staff' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'dashboard_staff' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-grid-1x2 text-lg {% if request.resolver_match.url_name == 'dashboard_staff' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %} transition-colors"></i>
                         Dashboard
-                    </a>
-                    <a href="{% url 'mi_ruta' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'mi_ruta' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-map text-lg {% if request.resolver_match.url_name == 'mi_ruta' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
-                        Mi Ruta del Día
-                    </a>
-                    <a href="{% url 'gestion_logistica' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_logistica' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-truck text-lg {% if request.resolver_match.url_name == 'gestion_logistica' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
-                        Logística 
                     </a>
                     <a href="{% url 'estadisticas_globales' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'estadisticas_globales' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-pie-chart text-lg {% if request.resolver_match.url_name == 'estadisticas_globales' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %} transition-colors"></i>
@@ -100,13 +92,36 @@
                 </div>
             </div>
 
-            <!-- GRUPO 2: OPERACIONES -->
+            <!-- GRUPO 2: RUTA & LOGÍSTICA -->
             <div>
-                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Flujo Diario</div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Ruta & Logística</div>
+                <div class="space-y-1">
+                    <a href="{% url 'mi_ruta' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'mi_ruta' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-map text-lg {% if request.resolver_match.url_name == 'mi_ruta' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Mi Ruta del Día
+                    </a>
+                    <a href="{% url 'hoja_ruta' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'hoja_ruta' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-printer text-lg {% if request.resolver_match.url_name == 'hoja_ruta' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Planificador de Rutas (A4)
+                    </a>
+                    <a href="{% url 'gestion_logistica' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_logistica' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-truck text-lg {% if request.resolver_match.url_name == 'gestion_logistica' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Logística en Vivo
+                    </a>
+                </div>
+            </div>
+
+            <!-- GRUPO 3: FLUJO DE TRABAJO -->
+            <div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Flujo de Trabajo</div>
                 <div class="space-y-1">
                     <a href="{% url 'solicitudes_pendientes' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'solicitudes_pendientes' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-inbox text-lg {% if request.resolver_match.url_name == 'solicitudes_pendientes' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
                         Solicitudes
+                    </a>
+                    <a href="{% url 'habilitar_agenda' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'habilitar_agenda' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-calendar-week text-lg {% if request.resolver_match.url_name == 'habilitar_agenda' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Agenda Masiva
                     </a>
                     <a href="{% url 'gestion_inspecciones' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_inspecciones' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-clipboard-check text-lg {% if request.resolver_match.url_name == 'gestion_inspecciones' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
@@ -114,65 +129,61 @@
                     </a>
                     <a href="{% url 'cierre_inspecciones' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'cierre_inspecciones' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-check2-square text-lg {% if request.resolver_match.url_name == 'cierre_inspecciones' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
-                        Finalizar
+                        Finalizar & Ventanilla
                     </a>
                 </div>
             </div>
 
-            <!-- GRUPO 3: VENTANILLA -->
+            <!-- GRUPO 4: ATENCIÓN AL PÚBLICO -->
             <div>
-                <div class="px-2 mb-2 text-[0.65rem] font-bold text-brand-gray uppercase tracking-widest opacity-80">Ventanilla</div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Atención al Público</div>
                 <div class="space-y-1">
-                    <a href="{% url 'alta_contribuyente' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'alta_contribuyente' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-shop text-lg {% if request.resolver_match.url_name == 'alta_contribuyente' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
-                        Nuevo Local
-                    </a>
                     <a href="{% url 'buscar_local_presencial' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'buscar_local_presencial' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-window-stack text-lg {% if request.resolver_match.url_name == 'buscar_local_presencial' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
                         At. Presencial
                     </a>
-                    <a href="{% url 'habilitar_agenda' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'habilitar_agenda' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-calendar-week text-lg {% if request.resolver_match.url_name == 'habilitar_agenda' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
-                        Agenda Masiva
+                    <a href="{% url 'alta_contribuyente' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'alta_contribuyente' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-shop text-lg {% if request.resolver_match.url_name == 'alta_contribuyente' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Nuevo Local
                     </a>
                 </div>
             </div>
 
-            <!-- GRUPO 4: DATOS -->
+            <!-- GRUPO 5: REGISTROS & DATOS -->
             <div>
-                <div class="px-2 mb-2 text-[0.65rem] font-bold text-brand-gray uppercase tracking-widest opacity-80">Datos</div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Registros & Datos</div>
                 <div class="space-y-1">
                     <a href="{% url 'directorio_establecimientos' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'directorio_establecimientos' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-folder2-open text-lg {% if request.resolver_match.url_name == 'directorio_establecimientos' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
                         Directorio
                     </a>
-                    <a href="{% url 'hoja_ruta' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'hoja_ruta' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-map text-lg {% if request.resolver_match.url_name == 'hoja_ruta' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
-                        Rutas
-                    </a>
                     <a href="{% url 'generar_informe_mensual' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'generar_informe_mensual' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-file-earmark-text text-lg {% if request.resolver_match.url_name == 'generar_informe_mensual' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
-                        Informes
+                        Informes Mensuales
                     </a>
                 </div>
             </div>
 
-            <!-- GRUPO 5: ADMIN -->
+            <!-- GRUPO 6: CONFIGURACIÓN & SISTEMA -->
             {% if request.user.is_superuser %}
             <div>
-                <div class="px-2 mb-2 text-[0.65rem] font-bold text-brand-gray uppercase tracking-widest opacity-80">Sistema</div>
+                <div class="px-3 mb-3 text-[10px] font-bold text-brand-gray uppercase tracking-widest opacity-80">Configuración & Sistema</div>
                 <div class="space-y-1">
-                    <a href="{% url 'gestion_tipos' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_tipos' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-tags text-lg text-slate-400 group-hover:text-brand-red"></i> Tipos
-                    </a>
                     <a href="{% url 'gestion_usuarios' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_usuarios' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-shield-lock text-lg text-slate-400 group-hover:text-brand-red"></i> Personal
+                        <i class="bi bi-shield-lock text-lg {% if request.resolver_match.url_name == 'gestion_usuarios' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Personal Técnico
+                    </a>
+                    <a href="{% url 'gestion_tipos' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_tipos' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-tags text-lg {% if request.resolver_match.url_name == 'gestion_tipos' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Tipos de Establecimiento
                     </a>
                     <a href="{% url 'consola_gps' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'consola_gps' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-crosshair text-lg text-slate-400 group-hover:text-brand-red"></i> Consola GPS
+                        <i class="bi bi-crosshair text-lg {% if request.resolver_match.url_name == 'consola_gps' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Consola GPS
                     </a>
-                     <a href="{% url 'gestion_documentacion' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_documentacion' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
-                        <i class="bi bi-book text-lg text-slate-400 group-hover:text-brand-red"></i> Documentación
+                    <a href="{% url 'gestion_documentacion' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'gestion_documentacion' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-book text-lg {% if request.resolver_match.url_name == 'gestion_documentacion' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Documentación
                     </a>
                 </div>
             </div>

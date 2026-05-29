@@ -118,10 +118,21 @@
             <div class="apple-icon-wrapper apple-squircle sq-red w-11 h-11 flex items-center justify-center text-white shrink-0">
                 <i class="bi bi-calendar3 text-xl"></i>
             </div>
-            <div class="min-w-0">
+        <div class="min-w-0 flex flex-col justify-center">
+            <div class="flex items-center gap-1.5">
                 <h5 class="text-base font-black text-white leading-tight">Filtrar por Fecha</h5>
-                <p class="text-xs text-slate-400 font-bold mt-0.5 leading-normal">Seleccione una fecha con cupos disponibles para su local</p>
+                <div class="group relative cursor-help">
+                    <i class="bi bi-info-circle text-xs text-slate-400 hover:text-red-500 transition-colors"></i>
+                    <div class="absolute left-0 top-full mt-2 w-64 bg-slate-900/95 border border-slate-700/50 text-slate-200 p-3 rounded-2xl normal-case text-xs font-semibold shadow-2xl backdrop-blur-md opacity-0 pointer-events-none group-hover:opacity-100 transition-all duration-300 z-50 transform translate-y-1 group-hover:translate-y-0 leading-relaxed">
+                        <div class="flex items-center gap-2 mb-1 text-red-500 font-bold uppercase tracking-wider text-[10px]">
+                            <i class="bi bi-funnel-fill"></i> Buscador Rápido
+                        </div>
+                        Use este menú desplegable para buscar y saltar rápidamente a las fechas específicas que tienen cupos habilitados para su local comercial.
+                    </div>
+                </div>
             </div>
+            <p class="text-xs text-slate-400 font-bold mt-0.5 leading-normal">Seleccione una fecha con cupos disponibles para su local</p>
+        </div>
         </div>
         
         <!-- Premium Glass Select Dropdown (Bounded maximum width on desktop) -->
@@ -141,11 +152,27 @@
         </div>
     </div>
 
+    <!-- CAJA DE LEYENDA GLASSMORPHIC DE RANGOS OPERATIVOS -->
+    <div class="glass-card rounded-3xl p-5 mb-8 border border-white/10 flex items-start gap-4 bg-slate-900/40 relative z-10">
+        <div class="w-10 h-10 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 shadow-inner">
+            <i class="bi bi-clock-fill text-xl"></i>
+        </div>
+        <div class="text-xs leading-relaxed text-slate-300">
+            <span class="font-black text-white uppercase tracking-wider text-[10px] block mb-1">⏰ Rango de Visitas de Inspectores</span>
+            Las inspecciones físicas obligatorias se realizarán dentro del bloque horario seleccionado:
+            <div class="flex flex-col sm:flex-row gap-2 sm:gap-6 mt-2 font-bold text-slate-200">
+                <span class="flex items-center gap-1.5"><i class="bi bi-brightness-high-fill text-amber-400"></i> Bloque Mañana: <strong class="text-white">08:00 AM a 12:00 PM</strong></span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-moon-stars-fill text-indigo-400"></i> Bloque Tarde: <strong class="text-white">13:00 PM a 17:00 PM</strong></span>
+            </div>
+            <p class="mt-2 text-slate-400 font-medium text-[11px]">Por favor, asegúrese de que el propietario o un delegado con llaves y extintores esté presente en el local comercial durante el bloque horario elegido.</p>
+        </div>
+    </div>
+
     <h4 class="font-black text-white text-2xl mb-6 tracking-tight">Fechas Disponibles</h4>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {% for item in opciones %}
-        <div id="card-{{ item.info.fecha|date:'Y-m-d' }}" class="glass-card rounded-[2.5rem] p-6 shadow-lg hover-card-grow border border-white/10 date-card-item">
+        <div id="card-{{ item.info.fecha|date:'Y-m-d' }}" class="glass-card rounded-[2.5rem] p-6 shadow-lg hover-card-grow border border-white/10 date-card-item relative z-10 hover:z-[60] transition-all duration-300">
             
             <!-- Encabezado de Fecha Gigante -->
             <div class="text-center mb-6 pb-6 border-b border-white/10">
@@ -167,7 +194,9 @@
                             <i class="bi {% if bloque.codigo == 'MANANA' %}bi-brightness-high{% else %}bi-moon-stars{% endif %} text-xl"></i>
                         </div>
                         <div class="space-y-1.5">
-                            <div class="text-lg font-black {% if not bloque.disponible %}text-slate-500{% endif %}">{{ bloque.label }}</div>
+                            <div class="text-lg font-black {% if not bloque.disponible %}text-slate-500{% endif %}">
+                                {{ bloque.label }}
+                            </div>
                             <div class="text-xs font-bold opacity-75">{{ bloque.hora }}</div>
                             
                             <!-- Badges stacked under text -->
@@ -247,13 +276,29 @@
 
                 <div class="space-y-6">
                     <div>
-                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Teléfono de Contacto</label>
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1.5">
+                            Teléfono de Contacto
+                            <div class="group relative cursor-help">
+                                <i class="bi bi-info-circle text-xs text-slate-500 hover:text-red-500 transition-colors"></i>
+                                <div class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-60 bg-slate-950 border border-slate-800 text-slate-200 p-3 rounded-2xl normal-case text-[10px] font-semibold shadow-2xl backdrop-blur-md opacity-0 pointer-events-none group-hover:opacity-100 transition-all duration-300 z-50 transform -translate-y-1 group-hover:translate-y-0 leading-normal text-center">
+                                    El inspector asignado usará este número telefónico para coordinar con usted y llamarle 15 minutos antes de su llegada física al establecimiento.
+                                </div>
+                            </div>
+                        </label>
                         <input type="tel" name="telefono" required 
                                class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl font-bold text-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none"
                                value="{{ local.propietario.perfil.telefono }}">
                     </div>
                     <div>
-                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Referencia de Ubicación</label>
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1.5">
+                            Referencia de Ubicación
+                            <div class="group relative cursor-help">
+                                <i class="bi bi-info-circle text-xs text-slate-500 hover:text-red-500 transition-colors"></i>
+                                <div class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 bg-slate-950 border border-slate-800 text-slate-200 p-3 rounded-2xl normal-case text-[10px] font-semibold shadow-2xl backdrop-blur-md opacity-0 pointer-events-none group-hover:opacity-100 transition-all duration-300 z-50 transform -translate-y-1 group-hover:translate-y-0 leading-normal text-center">
+                                    Detalle elementos visuales clave (como colores de la fachada, rótulos comerciales o locales colindantes) que ayuden al inspector a identificar rápidamente su establecimiento.
+                                </div>
+                            </div>
+                        </label>
                         <textarea name="referencia" rows="2" required
                                   class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl font-bold text-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none resize-none">{{ local.referencia_ubicacion }}</textarea>
                     </div>

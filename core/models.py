@@ -27,6 +27,9 @@ class ConfiguracionSistema(models.Model):
     solo_id = models.IntegerField(default=1) 
     def_capacidad_manana = models.PositiveIntegerField(default=5)
     def_capacidad_tarde = models.PositiveIntegerField(default=5)
+    latitud_origen = models.DecimalField(max_digits=12, decimal_places=9, default=0.8234943)
+    longitud_origen = models.DecimalField(max_digits=12, decimal_places=9, default=-77.7071697)
+
 
 class TipoEstablecimiento(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
@@ -306,3 +309,28 @@ class EventoInspeccion(models.Model):
 
     def __str__(self):
         return f"{self.turno.id} - {self.tipo_evento} - {self.fecha_evento}"
+
+
+# ==============================================================================
+#                      PUNTOS DE REFERENCIA DINÁMICOS
+# ==============================================================================
+
+class PuntoReferencia(models.Model):
+    SECTORES = [
+        ('CENTRO', '🏢 SECTOR CENTRO (TULCÁN)'),
+        ('NORTE', '🌳 SECTOR NORTE (TULCÁN)'),
+        ('SUR', '🏟️ SECTOR SUR (TULCÁN)'),
+        ('RURAL', '🌾 PARROQUIAS RURALES'),
+    ]
+    nombre = models.CharField(max_length=150, unique=True, verbose_name="Nombre del Punto")
+    sector = models.CharField(max_length=15, choices=SECTORES, default='CENTRO', verbose_name="Sector")
+    latitud = models.DecimalField(max_digits=12, decimal_places=9, verbose_name="Latitud")
+    longitud = models.DecimalField(max_digits=12, decimal_places=9, verbose_name="Longitud")
+
+    class Meta:
+        verbose_name = "Punto de Referencia"
+        verbose_name_plural = "Puntos de Referencia"
+        ordering = ['sector', 'nombre']
+
+    def __str__(self):
+        return f"{self.nombre} ({self.get_sector_display()})"

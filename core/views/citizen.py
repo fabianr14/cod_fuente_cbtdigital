@@ -58,7 +58,7 @@ def home_ciudadano(request):
     # Identificar si hay una inspección hoy para tracking (Cálculo Seguro)
     turno_hoy = None
     for t in turnos_activos:
-        t.puede_cancelar = today <= (t.agenda.fecha - timedelta(days=2))
+        t.puede_cancelar = t.estado in ['PENDIENTE', 'CONFIRMADO'] and today <= (t.agenda.fecha - timedelta(days=1))
         if t.agenda.fecha == today and t.estado == 'CONFIRMADO':
             turno_hoy = t
             if t.inspector:
@@ -127,6 +127,12 @@ def verificar_ubicacion(request, local_id):
             try:
                 local.ubicacion = Point(float(lon), float(lat), srid=4326)
                 local.ubicacion_verificada = True
+                
+                # Geocodificación inversa asistida: si se proporcionó una dirección detectada, guardarla en el local
+                direccion_detectada = request.POST.get('direccion_detectada')
+                if direccion_detectada:
+                    local.direccion = direccion_detectada.strip()
+                
                 local.save()
                 
                 restantes = request.user.establecimientos.filter(ubicacion_verificada=False).exists()
@@ -141,12 +147,22 @@ def verificar_ubicacion(request, local_id):
         else:
             messages.error(request, "Por favor, fije su ubicación en el mapa.")
     
-    return render(request, 'ciudadano/verificar_ubicacion.html', {'local': local})
+    from ..models import PuntoReferencia
+    puntos = PuntoReferencia.objects.all().order_by('sector', 'nombre')
+    return render(request, 'ciudadano/verificar_ubicacion.html', {
+        'local': local,
+        'puntos_referencia': puntos
+    })
 
 @login_required
 def detalle_local_ciudadano(request, local_id):
     local = get_object_or_404(Establecimiento, id=local_id, propietario=request.user)
-    historial = Turno.objects.filter(establecimiento=local).order_by('-agenda__fecha')
+    historial = Turno.objects.filter(establecimiento=local).order_by('-agenda__fecha').select_related('agenda')
+    
+    today = date.today()
+    for t in historial:
+        t.puede_cancelar = t.estado in ['PENDIENTE', 'CONFIRMADO'] and today <= (t.agenda.fecha - timedelta(days=1))
+        
     return render(request, 'ciudadano/detalle_local.html', {
         'local': local, 
         'historial': historial
@@ -319,10 +335,10 @@ def cancelar_turno(request, turno_id):
         messages.error(request, "No tiene permiso.")
         return redirect(request.META.get('HTTP_REFERER', 'home_ciudadano'))
 
-    # Regla: Solo hasta 2 días antes (ej: viernes -> miércoles)
-    limite = turno.agenda.fecha - timedelta(days=2)
+    # Regla: Solo hasta 24 horas antes (ej: viernes -> jueves)
+    limite = turno.agenda.fecha - timedelta(days=1)
     if date.today() > limite:
-        messages.error(request, f"La cancelación solo es permitida hasta 2 días antes de la cita (Límite: {limite.strftime('%d/%m/%Y')}).")
+        messages.error(request, f"La cancelación solo es permitida hasta 24 horas antes de la cita (Límite: {limite.strftime('%d/%m/%Y')}).")
         return redirect(request.META.get('HTTP_REFERER', 'home_ciudadano'))
 
     turno.estado = 'CANCELADO'

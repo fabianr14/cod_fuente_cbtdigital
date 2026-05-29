@@ -9,26 +9,108 @@
   <!-- 1. MAPA INTERACTIVO (Fondo Absoluto) -->
   <div id="map" class="absolute inset-0 z-0 outline-none bg-slate-200"></div>
 
-  <!-- HEADER FLOTANTE MINIMALISTA -->
-  <div class="absolute top-4 left-4 right-4 lg:top-6 lg:left-6 lg:right-auto lg:w-[400px] z-[400] flex items-center justify-between bg-white/90 backdrop-blur-md shadow-xl rounded-2xl p-4 border border-slate-200/50">
-    <div class="flex items-center gap-3">
-      <a href="{% url 'home_ciudadano' %}" class="w-10 h-10 bg-slate-100 hover:bg-slate-200 rounded-full flex items-center justify-center transition-colors text-slate-500">
-        <i class="bi bi-arrow-left text-lg"></i>
-      </a>
-      <div>
-        <h2 class="text-xl font-black text-slate-800 leading-tight">Ubique su Local</h2>
-        <p class="text-xs font-bold text-slate-500 uppercase">{{ local.nombre_comercial }}</p>
+  <!-- HEADER Y BUSCADOR FLOTANTE RESPONSIVO (Estilo Apple Glassmorphic) -->
+  <div class="absolute top-4 left-4 right-4 lg:top-6 lg:left-6 lg:right-auto lg:w-[400px] z-[400] flex flex-col gap-3.5 bg-white/95 backdrop-blur-md shadow-xl rounded-3xl p-5 border border-slate-200/50 transition-all duration-300">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <a href="{% url 'home_ciudadano' %}" class="w-10 h-10 bg-slate-100 hover:bg-slate-200 rounded-full flex items-center justify-center transition-colors text-slate-500 active:scale-95">
+          <i class="bi bi-arrow-left text-lg"></i>
+        </a>
+        <div>
+          <h2 class="text-base font-black text-slate-800 leading-none">Ubique su Local</h2>
+          <p class="text-[10px] font-black text-slate-505 uppercase tracking-wider mt-1.5">{{ local.nombre_comercial|truncatechars:28 }}</p>
+        </div>
+      </div>
+      
+      <!-- Botón de Ayuda (?) -->
+      <button onclick="toggleInstrucciones()" class="w-9 h-9 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-full flex items-center justify-center transition-colors font-black text-base shadow-sm">
+        ?
+      </button>
+    </div>
+
+    <!-- 1. SELECCIÓN DE PUNTOS DE REFERENCIA (Paradigma Asistido - Custom Accordion Select) -->
+    <div class="flex flex-col gap-1.5 w-full relative">
+      <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+        <i class="bi bi-geo-alt-fill text-blue-500"></i> Sector o Punto de Referencia
+      </label>
+      
+      <!-- Custom Select Trigger Button (Solid White for maximum legibility) -->
+      <div class="relative w-full">
+        <button type="button" id="custom-select-trigger" onclick="toggleCustomDropdown()" class="w-full bg-white border border-slate-300 hover:border-slate-400 focus:border-blue-500 rounded-2xl px-4 py-3.5 text-xs font-bold text-slate-800 outline-none transition-all shadow-[0_1px_2px_rgba(0,0,0,0.05)] flex items-center justify-between cursor-pointer">
+          <span id="custom-select-label" class="truncate pr-2">-- Seleccione un sector o punto cercano --</span>
+          <i class="bi bi-chevron-down text-slate-400 text-xs transition-transform duration-200 shrink-0" id="custom-select-chevron"></i>
+        </button>
+      </div>
+
+      <!-- Custom Dropdown Panel (Solid white backdrop, 100% opacity, thick high-contrast border and deep shadow) -->
+      <div id="custom-dropdown-panel" class="hidden absolute top-full left-0 right-0 mt-2 bg-white border border-slate-300 rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.18)] z-[500] flex-col max-h-[380px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+        
+        <!-- Scrollable options container -->
+        <div id="custom-dropdown-options" class="overflow-y-auto flex-1 divide-y divide-slate-100 max-h-[380px]">
+          {% regroup puntos_referencia by get_sector_display as sector_list %}
+          {% for sector in sector_list %}
+            <div class="sector-group">
+              <!-- Sector Accordion Header (100% Opaque solid backgrounds) -->
+              <button type="button" 
+                      onclick="toggleSector(this)" 
+                      class="sector-header-btn w-full text-left px-4 py-4 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-black text-slate-800 transition-all border-none outline-none cursor-pointer">
+                <span class="flex items-center gap-1.5">{{ sector.grouper }}</span>
+                <i class="bi bi-chevron-right text-slate-400 text-[10px] transition-transform duration-200 sector-chevron shrink-0"></i>
+              </button>
+              
+              <!-- Child landmarks inside the sector (Solid white, 100% opaque list) -->
+              <div class="sector-options-container hidden flex-col bg-white divide-y divide-slate-50">
+                {% for punto in sector.list %}
+                  <button type="button" 
+                          class="landmark-option w-full text-left px-6 py-3.5 hover:bg-blue-50/70 active:bg-blue-100/70 transition-all flex items-center justify-between outline-none border-none cursor-pointer bg-white"
+                          data-value="{{ punto.latitud|unlocalize }},{{ punto.longitud|unlocalize }}"
+                          data-nombre="{{ punto.nombre }}"
+                          onclick="seleccionarHitoOption(this)">
+                    <span class="text-xs font-bold text-slate-700 leading-normal">{{ punto.nombre }}</span>
+                    <i class="bi bi-check text-blue-600 text-lg opacity-0 transition-opacity shrink-0"></i>
+                  </button>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
       </div>
     </div>
-    
-    <!-- Botón de Ayuda (?) -->
-    <button onclick="toggleInstrucciones()" class="w-10 h-10 bg-blue-100 hover:bg-blue-200 text-blue-600 rounded-full flex items-center justify-center transition-colors font-black text-lg">
-      ?
-    </button>
+
+    <!-- 2. BÚSQUEDA MANUAL PARA SECTORES RURALES / PERIFÉRICOS -->
+    <div id="rural-search-section" class="flex flex-col gap-1.5 w-full border-t border-slate-100 pt-3">
+      <!-- Toggle button to open/close manual search -->
+      <button type="button" onclick="toggleRuralSearch()" class="flex items-center justify-between w-full text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-blue-500 transition-colors py-1 outline-none">
+        <span class="flex items-center gap-1">
+          <i class="bi bi-search text-blue-500"></i> Búsqueda de Sectores Rurales
+        </span>
+        <span id="rural-search-toggle-icon" class="text-[10px] font-bold text-blue-500 flex items-center gap-1 normal-case tracking-normal">
+          mostrar buscador <i class="bi bi-chevron-down text-[8px]"></i>
+        </span>
+      </button>
+
+      <!-- The search input and button wrapper, hidden by default on mobile, but shown on desktop lg:flex -->
+      <div id="rural-search-container" class="hidden lg:flex flex-col gap-1.5 mt-1 transition-all duration-300">
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <input type="text" id="search-input" placeholder="Buscar ej: La Encillada, Carchi..." class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-800 outline-none transition-all placeholder-slate-400 shadow-inner" onkeypress="handleSearchKey(event)">
+            <button id="search-clear-btn" onclick="limpiarBuscador()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors hidden">
+              <i class="bi bi-x-circle-fill"></i>
+            </button>
+          </div>
+          <button type="button" onclick="buscarDireccion()" class="bg-blue-600 hover:bg-blue-700 text-white font-black px-4 rounded-2xl text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/20 active:scale-95">
+            <i class="bi bi-search text-sm"></i> Buscar
+          </button>
+        </div>
+        <!-- Resultados flotantes -->
+        <div id="search-results" class="absolute left-0 right-0 top-full mt-2 bg-white/98 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl max-h-56 overflow-y-auto hidden z-[500] divide-y divide-slate-100 animate-in fade-in slide-in-from-top-2 duration-200">
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- BOTÓN DE GPS Y CENTRAR (Flotando arriba a la derecha debajo del header en móvil) -->
-  <div class="absolute top-24 right-4 lg:top-6 lg:right-6 z-[400] flex flex-col gap-3">
+  <!-- BOTÓN DE GPS Y CENTRAR (Reposicionados al centro-derecha para evitar solapamientos) -->
+  <div class="absolute top-1/2 -translate-y-1/2 right-4 lg:right-6 z-[400] flex flex-col gap-3">
     <button onclick="resetMapa()" class="w-12 h-12 bg-white/90 backdrop-blur-md border border-slate-200/50 rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex items-center justify-center text-slate-600 hover:text-blue-600 active:bg-slate-200/50 transition-all" title="Centrar en Tulcán">
       <i class="bi bi-geo-alt-fill text-xl"></i>
     </button>
@@ -41,7 +123,7 @@
   <div class="absolute bottom-28 lg:bottom-12 right-4 lg:right-6 z-[400] flex flex-col items-center gap-4">
     
     <!-- Control de Zoom (Estilo iOS) -->
-    <div class="flex flex-col bg-white/90 backdrop-blur-md border border-slate-200/50 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] overflow-hidden w-12">
+    <div class="hidden lg:flex flex-col bg-white/90 backdrop-blur-md border border-slate-200/50 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] overflow-hidden w-12">
       <button onclick="map.zoomIn()" class="w-12 h-12 flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition-colors border-b border-slate-200/50">
         <i class="bi bi-plus-lg text-xl"></i>
       </button>
@@ -51,7 +133,7 @@
     </div>
 
     <!-- Direccionales (Estilo Apple Remote) -->
-    <div class="relative w-32 h-32 lg:w-36 lg:h-36 bg-white/90 backdrop-blur-md border border-slate-200/50 rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] overflow-hidden">
+    <div class="hidden lg:block relative w-32 h-32 lg:w-36 lg:h-36 bg-white/90 backdrop-blur-md border border-slate-200/50 rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] overflow-hidden">
       <!-- Líneas divisorias sutiles -->
       <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
           <div class="w-full h-[1px] bg-slate-400"></div>
@@ -83,20 +165,52 @@
     <span class="text-2xl font-black text-blue-600 uppercase tracking-widest animate-pulse">Buscando...</span>
   </div>
 
-  <!-- BOTÓN DE GUARDAR FIJO FLOTANTE EN LA BASE -->
-  <div class="absolute bottom-6 lg:bottom-8 left-4 right-4 lg:left-6 lg:w-[400px] lg:right-auto z-[400]">
-    <form method="POST" class="flex gap-2">
+  <!-- BOTÓN DE GUARDAR FIJO FLOTANTE EN LA BASE CON GEOCODIFICACIÓN (Aumentamos bottom a bottom-14 para asegurar visibilidad 100% libre de barras de navegador móvil) -->
+  <div class="absolute bottom-14 lg:bottom-8 left-4 right-4 lg:left-6 lg:w-[400px] lg:right-auto z-[400] flex flex-col gap-3.5">
+    
+    <!-- Search Guidance Box (hidden initially) -->
+    <div id="search-guidance-box" class="hidden items-start gap-3 bg-slate-900/95 backdrop-blur-md border border-amber-500/30 p-4 rounded-3xl shadow-2xl transition-all duration-300">
+      <div class="w-9 h-9 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 shadow-inner">
+        <i class="bi bi-geo-alt-fill text-lg animate-bounce text-amber-400"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-[9px] font-black text-amber-400 uppercase tracking-widest mb-0.5">📍 Sector Localizado</p>
+        <p class="text-xs font-semibold text-white leading-normal">Toque en el mapa sobre el predio o local exacto de su establecimiento para colocar el pin.</p>
+      </div>
+    </div>
+
+    <!-- detected address box (hidden initially) -->
+    <div id="detected-address-box" class="hidden items-start gap-3 bg-slate-900/95 backdrop-blur-md border border-slate-700/50 p-4 rounded-3xl shadow-2xl transition-all duration-300">
+      <div class="w-9 h-9 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
+        <i class="bi bi-geo-alt-fill text-lg"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Dirección Detectada por GPS</p>
+        <p id="detected-address-text" class="text-xs font-semibold text-white leading-normal break-words">-</p>
+        
+        <div id="address-confirmed-banner" class="hidden items-center gap-1.5 mt-2 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
+          <i class="bi bi-check-circle-fill"></i> ¡Establecida como oficial!
+        </div>
+        
+        <button type="button" id="confirm-address-btn" onclick="aplicarDireccionDetectada()" class="mt-2.5 text-[10px] font-black text-emerald-400 hover:text-emerald-350 uppercase tracking-wider flex items-center gap-1 hover:underline transition-all">
+          <i class="bi bi-arrow-down-short text-base animate-bounce"></i> Guardar como dirección oficial
+        </button>
+      </div>
+    </div>
+
+    <form method="POST" class="flex gap-2 w-full">
       {% csrf_token %}
       <input type="hidden" name="latitud" id="lat" />
       <input type="hidden" name="longitud" id="lng" />
+      <input type="hidden" name="direccion_detectada" id="detected-address-input" />
 
       <!-- Botón de Cancelar Pin (Oculto inicialmente) -->
-      <button type="button" id="btn-cancelar" onclick="borrarPin()" class="hidden w-16 py-4 bg-red-100 hover:bg-red-200 text-red-600 font-black text-xl rounded-2xl transition-all shadow-md items-center justify-center shrink-0">
+      <button type="button" id="btn-cancelar" onclick="borrarPin()" class="hidden w-16 py-3 bg-red-100 hover:bg-red-200 text-red-600 font-black text-lg rounded-2xl transition-all shadow-md items-center justify-center shrink-0 active:scale-95">
         <i class="bi bi-trash-fill"></i>
       </button>
 
-      <button type="submit" id="btn-confirmar" class="flex-1 py-4 bg-white/90 backdrop-blur-md text-slate-400 font-black text-lg lg:text-xl rounded-2xl border border-slate-200 shadow-xl transition-all cursor-not-allowed flex items-center justify-center gap-2" disabled>
-        <i class="bi bi-lock-fill text-2xl"></i>
+      <button type="submit" id="btn-confirmar" class="flex-1 py-3 bg-white/90 backdrop-blur-md text-slate-400 font-black text-xs lg:text-sm uppercase tracking-wider rounded-2xl border border-slate-200 shadow-xl transition-all cursor-not-allowed flex items-center justify-center gap-2" disabled>
+        <i class="bi bi-lock-fill text-lg"></i>
         <span>Toque el mapa primero</span>
       </button>
     </form>
@@ -183,13 +297,334 @@
       iconSize: [40, 60], iconAnchor: [20, 60], popupAnchor: [1, -34], shadowSize: [50, 50]
   });
 
+  function obtenerGeocodificacionInversa(lat, lng) {
+      const textNode = document.getElementById('detected-address-text');
+      const boxNode = document.getElementById('detected-address-box');
+      const btnConfirm = document.getElementById('confirm-address-btn');
+      const bannerConfirm = document.getElementById('address-confirmed-banner');
+      
+      if (textNode) textNode.innerText = "Buscando dirección...";
+      if (boxNode) {
+          boxNode.classList.remove('hidden');
+          boxNode.classList.add('flex');
+      }
+      if (btnConfirm) btnConfirm.classList.remove('hidden');
+      if (bannerConfirm) bannerConfirm.classList.add('hidden');
+      
+      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=es`;
+      fetch(url, {
+          headers: {
+              'User-Agent': 'CBT-Digital-Agendamiento-Tulcan'
+          }
+      })
+      .then(res => res.json())
+      .then(data => {
+          if (!data || !data.address) {
+              textNode.innerText = "Calle no identificada en Tulcán";
+              return;
+          }
+          
+          const addr = data.address;
+          const nomRoad = addr.road || addr.pedestrian || addr.footway || addr.path || "";
+          const parish = addr.suburb || addr.neighbourhood || addr.city_district || addr.hamlet || "";
+          
+          // Consulta concurrente a Overpass API para buscar vías cercanas en un radio de 15m (detección de intersecciones)
+          const overpassQuery = `[out:json][timeout:3];way(around:15,${lat},${lng})[highway];out tags;`;
+          const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`;
+          
+          fetch(overpassUrl)
+          .then(opRes => opRes.json())
+          .then(opData => {
+              let streets = [];
+              if (opData && opData.elements) {
+                  opData.elements.forEach(el => {
+                      if (el.tags && el.tags.name) {
+                          let name = el.tags.name.trim();
+                          if (name && !streets.includes(name)) {
+                              streets.push(name);
+                          }
+                      }
+                  });
+              }
+              
+              let finalStreet = nomRoad;
+              if (streets.length >= 2) {
+                  // Se detectaron 2 o más vías distintas (Intersección)
+                  finalStreet = `${streets[0]} y ${streets[1]}`;
+              } else if (streets.length === 1) {
+                  finalStreet = streets[0];
+              }
+              
+              if (!finalStreet) {
+                  finalStreet = "Calle sin nombre";
+              }
+              
+              // Armar dirección limpia y legible: "Calle Principal y Calle Secundaria, Parroquia, Tulcán"
+              let addressParts = [finalStreet];
+              if (parish) {
+                  addressParts.push(parish);
+              }
+              addressParts.push("Tulcán");
+              
+              const fullAddr = addressParts.join(', ');
+              textNode.innerText = fullAddr;
+              document.getElementById('detected-address-input').value = fullAddr;
+          })
+          .catch(opErr => {
+              console.warn("Overpass falló, haciendo fallback solo a Nominatim:", opErr);
+              // Fallback clásico a Nominatim
+              let parts = data.display_name.split(',');
+              let streetAddr = parts.slice(0, 4).join(',').trim();
+              textNode.innerText = streetAddr;
+              document.getElementById('detected-address-input').value = streetAddr;
+          });
+      })
+      .catch(err => {
+          console.error(err);
+          textNode.innerText = "Error al decodificar dirección.";
+      });
+  }
+
+  function seleccionarPuntoReferencia(val, label) {
+      if (!val) return;
+      
+      const coords = val.split(',');
+      const lat = parseFloat(coords[0]);
+      const lon = parseFloat(coords[1]);
+      
+      // 1. Borrar pin anterior para forzar precisión
+      borrarPin();
+      
+      // 2. Mostrar banner instructivo ámbar con el nombre del hito
+      const guidance = document.getElementById('search-guidance-box');
+      if (guidance) {
+          guidance.classList.remove('hidden');
+          guidance.classList.add('flex');
+          guidance.querySelector('p.text-xs').innerText = `📍 Centrado cerca de "${label}". Por favor, toque en el mapa sobre el lugar exacto de su local.`;
+      }
+      
+      // 3. Volar al sector
+      map.flyTo([lat, lon], 17, { duration: 1.5 });
+  }
+
+  function toggleCustomDropdown() {
+      const panel = document.getElementById('custom-dropdown-panel');
+      const chevron = document.getElementById('custom-select-chevron');
+      if (panel.classList.contains('hidden')) {
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+          chevron.style.transform = 'rotate(180deg)';
+      } else {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+          chevron.style.transform = 'rotate(0deg)';
+          collapseAllSectors();
+      }
+  }
+
+  function collapseAllSectors() {
+      document.querySelectorAll('.sector-options-container').forEach(container => {
+          container.classList.add('hidden');
+          container.classList.remove('flex');
+      });
+      document.querySelectorAll('.sector-chevron').forEach(chev => {
+          chev.style.transform = 'rotate(0deg)';
+      });
+      document.querySelectorAll('.sector-header-btn').forEach(btn => {
+          btn.classList.remove('bg-blue-50', 'text-blue-600');
+          btn.classList.add('bg-slate-50', 'text-slate-800');
+      });
+  }
+
+  function toggleSector(headerEl) {
+      const parentGroup = headerEl.parentElement;
+      const optionsContainer = parentGroup.querySelector('.sector-options-container');
+      const chevron = headerEl.querySelector('.sector-chevron');
+      const isOpen = !optionsContainer.classList.contains('hidden');
+      
+      // 1. Collapse all sectors first
+      collapseAllSectors();
+      
+      // 2. If it was not open, expand it now
+      if (!isOpen) {
+          optionsContainer.classList.remove('hidden');
+          optionsContainer.classList.add('flex');
+          chevron.style.transform = 'rotate(90deg)'; // Rotates standard right chevron (>) down (v)
+          headerEl.classList.add('bg-blue-50', 'text-blue-600');
+          headerEl.classList.remove('bg-slate-50', 'text-slate-800');
+          
+          // Smooth scroll to make this sector visible inside scrollable container
+          setTimeout(() => {
+              parentGroup.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 150);
+      }
+  }
+
+  function seleccionarHitoOption(el) {
+      const val = el.getAttribute('data-value');
+      const label = el.getAttribute('data-nombre');
+      
+      // Update label on trigger
+      document.getElementById('custom-select-label').innerText = label;
+      
+      // Mark checked state visually
+      document.querySelectorAll('.landmark-option').forEach(opt => {
+          const checkIcon = opt.querySelector('i.bi-check');
+          if (checkIcon) checkIcon.classList.add('opacity-0');
+          opt.classList.remove('bg-blue-50/60');
+      });
+      
+      const activeCheck = el.querySelector('i.bi-check');
+      if (activeCheck) activeCheck.classList.remove('opacity-0');
+      el.classList.add('bg-blue-50/60');
+      
+      // Trigger geoloc
+      seleccionarPuntoReferencia(val, label);
+      
+      // Close dropdown
+      const panel = document.getElementById('custom-dropdown-panel');
+      panel.classList.add('hidden');
+      panel.classList.remove('flex');
+      document.getElementById('custom-select-chevron').style.transform = 'rotate(0deg)';
+      
+      // Collapse sectors for next opening
+      collapseAllSectors();
+  }
+
+  // Document click outside listener to close dropdown
+  document.addEventListener('click', function(event) {
+      const panel = document.getElementById('custom-dropdown-panel');
+      const trigger = document.getElementById('custom-select-trigger');
+      if (panel && !panel.classList.contains('hidden')) {
+          if (!panel.contains(event.target) && !trigger.contains(event.target)) {
+              panel.classList.add('hidden');
+              panel.classList.remove('flex');
+              document.getElementById('custom-select-chevron').style.transform = 'rotate(0deg)';
+              collapseAllSectors();
+          }
+      }
+  });
+
+  function aplicarDireccionDetectada() {
+      const inputVal = document.getElementById('detected-address-input').value;
+      if (inputVal) {
+          document.getElementById('confirm-address-btn').classList.add('hidden');
+          document.getElementById('address-confirmed-banner').classList.remove('hidden');
+          document.getElementById('address-confirmed-banner').classList.add('flex');
+      }
+  }
+
+  function toggleRuralSearch() {
+      const container = document.getElementById('rural-search-container');
+      const iconSpan = document.getElementById('rural-search-toggle-icon');
+      if (container.classList.contains('hidden')) {
+          container.classList.remove('hidden');
+          container.classList.add('flex');
+          iconSpan.innerHTML = 'ocultar buscador <i class="bi bi-chevron-up text-[8px]"></i>';
+      } else {
+          container.classList.add('hidden');
+          container.classList.remove('flex');
+          iconSpan.innerHTML = 'mostrar buscador <i class="bi bi-chevron-down text-[8px]"></i>';
+      }
+  }
+
+  function handleSearchKey(event) {
+      if (event.key === 'Enter') {
+          event.preventDefault();
+          buscarDireccion();
+      }
+  }
+
+  function buscarDireccion() {
+      const query = document.getElementById('search-input').value.trim();
+      const resultsDiv = document.getElementById('search-results');
+      
+      if (!query) return;
+      
+      resultsDiv.innerHTML = '<div class="p-4 text-xs font-semibold text-slate-500 text-center"><i class="bi bi-hourglass-split animate-spin mr-1 text-blue-500"></i> Buscando...</div>';
+      resultsDiv.classList.remove('hidden');
+      
+      // Realizar búsqueda individual normal en Nominatim priorizando Tulcán, Ecuador
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}, Tulcan, Carchi, Ecuador&countrycodes=ec&accept-language=es&limit=5`;
+      fetch(url, {
+          headers: {
+              'User-Agent': 'CBT-Digital-Agendamiento-Tulcan'
+          }
+      })
+      .then(res => res.json())
+      .then(data => {
+          resultsDiv.innerHTML = '';
+          if (data && data.length > 0) {
+              document.getElementById('search-clear-btn').classList.remove('hidden');
+              data.forEach(item => {
+                  let parts = item.display_name.split(',');
+                  let mainText = parts[0] + (parts[1] ? ', ' + parts[1] : '');
+                  let secondaryText = parts.slice(2, 5).join(', ').trim();
+                  
+                  const btn = document.createElement('button');
+                  btn.type = 'button';
+                  btn.className = 'w-full text-left p-3 hover:bg-slate-50 transition-colors flex flex-col outline-none border-none';
+                  btn.onclick = () => {
+                      const lat = parseFloat(item.lat);
+                      const lon = parseFloat(item.lon);
+                      borrarPin();
+                      
+                      const guidance = document.getElementById('search-guidance-box');
+                      if (guidance) {
+                          guidance.classList.remove('hidden');
+                          guidance.classList.add('flex');
+                          guidance.querySelector('p.text-xs').innerText = `📍 Sector localizado. Por favor, toque en el mapa sobre el predio o local exacto de su establecimiento para colocar el pin.`;
+                      }
+                      
+                      map.flyTo([lat, lon], 18, { duration: 1.5 });
+                      resultsDiv.classList.add('hidden');
+                  };
+                  
+                  btn.innerHTML = `
+                      <span class="text-xs font-bold text-slate-800 truncate">${mainText}</span>
+                      <span class="text-[10px] text-slate-400 font-semibold truncate mt-0.5">${secondaryText}</span>
+                  `;
+                  resultsDiv.appendChild(btn);
+              });
+          } else {
+              showSearchEmptyState(resultsDiv);
+          }
+      })
+      .catch(err => {
+          console.error(err);
+          resultsDiv.innerHTML = '<div class="p-4 text-xs font-semibold text-red-500 text-center">Error al buscar</div>';
+      });
+  }
+
+  function showSearchEmptyState(resultsDiv) {
+      resultsDiv.innerHTML = `
+          <div class="p-5 text-center flex flex-col items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center">
+                  <i class="bi bi-geo-alt-fill text-lg"></i>
+              </div>
+              <div class="text-xs text-slate-700 font-semibold leading-relaxed">
+                  <span class="block font-black text-amber-500 uppercase text-[10px] tracking-wider mb-1">📍 Ubicación No Indexada</span>
+                  No logramos encontrar las esquinas exactas en la base de datos de mapas.
+                  <p class="mt-2 text-slate-500 font-medium text-[11px]">Por favor, <strong>toque o arrastre el mapa</strong> directamente sobre su local para colocar el pin.</p>
+              </div>
+              <button type="button" onclick="limpiarBuscador()" class="mt-1 px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl text-[10px] uppercase tracking-wider transition-colors">Entendido</button>
+          </div>
+      `;
+  }
+
+  function limpiarBuscador() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-clear-btn').classList.add('hidden');
+      document.getElementById('search-results').classList.add('hidden');
+  }
+
   function updateButtons(lat, lng) {
       document.getElementById('lat').value = lat;
       document.getElementById('lng').value = lng;
 
       btn.disabled = false;
-      btn.className = "flex-1 py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg lg:text-xl rounded-2xl transition-all shadow-[0_8px_30px_rgba(16,185,129,0.3)] flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-95 animate-bounce";
-      btn.innerHTML = '<i class="bi bi-check-circle-fill text-2xl"></i> <span>GUARDAR UBICACIÓN</span>';
+      btn.className = "flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs lg:text-sm uppercase tracking-wider rounded-2xl transition-all shadow-[0_8px_30px_rgba(16,185,129,0.3)] flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-95 animate-bounce";
+      btn.innerHTML = '<i class="bi bi-check-circle-fill text-lg"></i> <span>GUARDAR UBICACIÓN</span>';
 
       btnCancelar.classList.remove('hidden');
       btnCancelar.classList.add('flex');
@@ -202,16 +637,35 @@
       }
       document.getElementById('lat').value = '';
       document.getElementById('lng').value = '';
+      document.getElementById('detected-address-input').value = '';
       
       btn.disabled = true;
-      btn.className = "flex-1 py-4 bg-white/90 backdrop-blur-md text-slate-400 font-black text-lg lg:text-xl rounded-2xl border border-slate-200 shadow-xl transition-all cursor-not-allowed flex items-center justify-center gap-2";
-      btn.innerHTML = '<i class="bi bi-lock-fill text-2xl"></i> <span>Toque el mapa primero</span>';
+      btn.className = "flex-1 py-3 bg-white/90 backdrop-blur-md text-slate-400 font-black text-xs lg:text-sm uppercase tracking-wider rounded-2xl border border-slate-200 shadow-xl transition-all cursor-not-allowed flex items-center justify-center gap-2";
+      btn.innerHTML = '<i class="bi bi-lock-fill text-lg"></i> <span>Toque el mapa primero</span>';
       
       btnCancelar.classList.add('hidden');
       btnCancelar.classList.remove('flex');
+      
+      const boxNode = document.getElementById('detected-address-box');
+      if (boxNode) {
+          boxNode.classList.remove('flex');
+          boxNode.classList.add('hidden');
+      }
+
+      const guidance = document.getElementById('search-guidance-box');
+      if (guidance) {
+          guidance.classList.add('hidden');
+          guidance.classList.remove('flex');
+      }
   }
 
   function ponerPin(lat, lng) {
+      const guidance = document.getElementById('search-guidance-box');
+      if (guidance) {
+          guidance.classList.add('hidden');
+          guidance.classList.remove('flex');
+      }
+
       if (marker) map.removeLayer(marker);
       marker = L.marker([lat, lng], {draggable: true, icon: redIcon}).addTo(map);
       updateButtons(lat.toFixed(8), lng.toFixed(8));
@@ -219,8 +673,11 @@
       marker.on('dragend', function(e) {
           var p = marker.getLatLng();
           updateButtons(p.lat.toFixed(8), p.lng.toFixed(8));
+          obtenerGeocodificacionInversa(p.lat, p.lng);
       });
       map.panTo([lat, lng]);
+      
+      obtenerGeocodificacionInversa(lat, lng);
   }
 
   if (hasLocation) ponerPin(startLat, startLng);

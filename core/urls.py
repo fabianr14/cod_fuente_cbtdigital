@@ -106,6 +106,7 @@ urlpatterns = [
 
     # === GESTIÓN AVANZADA DE ESTABLECIMIENTOS ===
     path('panel-operativo/directorio/', views.directorio_establecimientos, name='directorio_establecimientos'),
+    path('panel-operativo/directorio/carga-masiva/', views.carga_masiva_locales, name='carga_masiva_locales'),
     
     # Nueva Ruta: Eliminar Local
     path('panel-operativo/local/eliminar/<int:local_id>/', views.eliminar_establecimiento, name='eliminar_establecimiento'),

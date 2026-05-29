@@ -204,15 +204,21 @@
                                     <td class="px-0 md:px-4 py-1 md:py-4 text-left md:text-center align-top block md:table-cell mb-2 md:mb-0">
                                         <span class="text-[10px] font-bold text-slate-400 uppercase md:hidden mr-2">Estado:</span>
                                         {% if turno.estado == 'CONFIRMADO' %}
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">APROBADO</span>
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">CONFIRMADO</span>
                                         {% elif turno.estado == 'PENDIENTE' %}
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-100">REVISIÓN</span>
                                         {% elif turno.estado == 'RECHAZADO' %}
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-red-50 text-red-700 border border-red-100">RECHAZADO</span>
+                                        {% elif turno.estado == 'REPROBADO' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-100">REPROBADO</span>
+                                        {% elif turno.estado == 'EJECUTADA' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-100">EJECUTADA</span>
                                         {% elif turno.estado == 'TERMINADO' %}
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-100">FINALIZADO</span>
+                                        {% elif turno.estado == 'CANCELADO' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-slate-50 text-slate-500 border border-slate-100">CANCELADO</span>
                                         {% else %}
-                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">NO REALIZADA</span>
+                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">{{ turno.get_estado_display }}</span>
                                         {% endif %}
                                     </td>
 
@@ -221,7 +227,7 @@
                                         {% if turno.referencia_ubicacion %}
                                             <div class="flex items-center gap-1 text-[10px] text-blue-500 mb-1"><i class="bi bi-pin-map"></i> {{ turno.referencia_ubicacion }}</div>
                                         {% endif %}
-                                        <div class="text-xs text-slate-500 leading-relaxed">{{ turno.observaciones|default:"Sin observaciones" }}</div>
+                                        <div class="text-xs text-slate-500 leading-relaxed">{{ turno.observaciones_tecnicas|default:turno.observaciones|default:"Sin observaciones" }}</div>
                                     </td>
 
                                     <!-- INSPECTOR -->

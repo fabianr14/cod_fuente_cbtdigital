@@ -264,10 +264,12 @@
         }
         // Solo activar loader en formularios que hagan submit real al servidor
         document.addEventListener('submit', function(e) { 
+            if (e.defaultPrevented) return;
             if(!e.target.target && navigator.onLine) showLoader(); 
         });
         document.addEventListener('click', function(e) {
             if (!navigator.onLine) return; // No loader cuando está offline
+            if (e.defaultPrevented) return; // No loader si el evento fue cancelado por el usuario (ej: al presionar Cancelar en confirm())
             const link = e.target.closest('a');
             if (link) {
                 const hrefAttr = link.getAttribute('href');

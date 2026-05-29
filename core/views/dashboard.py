@@ -327,8 +327,17 @@ def gestion_logistica(request):
     except ValueError:
         fecha_filtro = hoy
 
-    # 1. Turnos de la fecha
-    turnos = Turno.objects.filter(agenda__fecha=fecha_filtro).select_related(
+    # 1. Turnos de la fecha, garantizando un único turno por establecimiento (el más reciente)
+    from django.db.models import Subquery, OuterRef
+    
+    latest_turno_id = Turno.objects.filter(
+        establecimiento=OuterRef('establecimiento'),
+        agenda__fecha=fecha_filtro
+    ).order_by('-id').values('id')[:1]
+    
+    turnos = Turno.objects.filter(
+        id=Subquery(latest_turno_id)
+    ).select_related(
         'establecimiento', 'agenda', 'inspector'
     ).order_by('hora_estimada')
 
@@ -659,7 +668,20 @@ def inspeccionar_movil(request, turno_id):
     Formulario móvil ultra-simplificado para registrar el resultado e informe físico de la inspección.
     """
     turno = get_object_or_404(Turno, id=turno_id)
-    return render(request, 'staff/inspeccionar_movil.html', {'turno': turno})
+    
+    # Buscar el número de formulario de la inspección fallida previa (si existe) para el mismo local
+    ultimo_reprobado = Turno.objects.filter(
+        establecimiento=turno.establecimiento,
+        estado='REPROBADO',
+        numero_formulario__isnull=False
+    ).exclude(numero_formulario='').order_by('-agenda__fecha', '-id').first()
+    
+    formulario_previo = ultimo_reprobado.numero_formulario if ultimo_reprobado else ''
+    
+    return render(request, 'staff/inspeccionar_movil.html', {
+        'turno': turno,
+        'formulario_previo': formulario_previo
+    })
 
 
 @login_required

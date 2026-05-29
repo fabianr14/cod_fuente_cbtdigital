@@ -443,8 +443,17 @@ def cierre_inspecciones(request):
                 Q(razon_social__icontains=q)
             ).select_related('propietario__perfil', 'tipo').order_by('nombre_comercial')[:10]
     else:
-        # Mostramos únicamente turnos REPROBADO (Con Observaciones) para subsanación
+        # Mostramos únicamente turnos REPROBADO (Con Observaciones) para subsanación,
+        # pero garantizando que sea el último turno completado (TERMINADO o REPROBADO) de cada establecimiento.
+        from django.db.models import Subquery, OuterRef
+        
+        latest_completed_turno_id = Turno.objects.filter(
+            establecimiento=OuterRef('establecimiento'),
+            estado__in=['TERMINADO', 'REPROBADO']
+        ).order_by('-agenda__fecha', '-id').values('id')[:1]
+        
         turnos_list = Turno.objects.filter(
+            id=Subquery(latest_completed_turno_id),
             estado='REPROBADO'
         ).select_related(
             'establecimiento__propietario__perfil', 

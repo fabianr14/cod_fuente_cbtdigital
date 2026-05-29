@@ -26,8 +26,8 @@ def ver_guia_requisitos(request):
 @login_required
 @user_passes_test(es_staff)
 def gestion_documentacion(request):
-    all_tasas = TasaPago.objects.all()
-    all_requisitos = RequisitoLegal.objects.all()
+    all_tasas = TasaPago.objects.all().order_by('orden', 'id')
+    all_requisitos = RequisitoLegal.objects.all().order_by('seccion', 'id')
     
     paginator_tasas = Paginator(all_tasas, 10)
     page_tasa_num = request.GET.get('page_tasa')

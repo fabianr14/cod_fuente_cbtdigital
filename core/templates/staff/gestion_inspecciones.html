@@ -134,10 +134,16 @@
                     {% if turno.estado == 'TERMINADO' %}bg-blue-50 text-blue-600
                     {% elif turno.estado == 'CANCELADO' %}bg-slate-100 text-slate-500
                     {% elif turno.estado == 'RECHAZADO' %}bg-red-50 text-red-500
+                    {% elif turno.estado == 'REPROBADO' %}bg-rose-50 text-rose-600
+                    {% elif turno.estado == 'EJECUTADA' %}bg-purple-50 text-purple-600
+                    {% elif turno.estado == 'CONFIRMADO' %}bg-emerald-50 text-emerald-600
                     {% else %}bg-amber-50 text-amber-500{% endif %}">
                     {% if turno.estado == 'TERMINADO' %}<i class="bi bi-check2-all"></i>
                     {% elif turno.estado == 'CANCELADO' %}<i class="bi bi-slash-circle"></i>
                     {% elif turno.estado == 'RECHAZADO' %}<i class="bi bi-x-lg"></i>
+                    {% elif turno.estado == 'REPROBADO' %}<i class="bi bi-x-circle"></i>
+                    {% elif turno.estado == 'EJECUTADA' %}<i class="bi bi-clipboard-data"></i>
+                    {% elif turno.estado == 'CONFIRMADO' %}<i class="bi bi-calendar-check"></i>
                     {% else %}<i class="bi bi-exclamation-triangle"></i>{% endif %}
                 </div>
 
@@ -160,8 +166,8 @@
                         <span class="font-mono text-sm font-bold text-blue-600">{{ turno.numero_formulario }}</span>
                     {% else %}
                         <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Motivo / Nota</span>
-                        <span class="text-xs text-slate-600 italic line-clamp-1 max-w-[200px]" title="{{ turno.motivo_cancelacion|default:turno.observaciones }}">
-                            {{ turno.motivo_cancelacion|default:turno.observaciones|default:"--" }}
+                        <span class="text-xs text-slate-600 italic line-clamp-1 max-w-[200px]" title="{{ turno.observaciones_tecnicas|default:turno.motivo_cancelacion|default:turno.observaciones|default:'--' }}">
+                            {{ turno.observaciones_tecnicas|default:turno.motivo_cancelacion|default:turno.observaciones|default:"--" }}
                         </span>
                     {% endif %}
                 </div>

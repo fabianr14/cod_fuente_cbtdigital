@@ -445,11 +445,26 @@
         intentarSincronizar();
         sincronizarInspecciones();
 
+        // ===== ACTUALIZAR CACHÉ DE FORMULARIOS PREVIOS OFFLINE =====
+        try {
+            const formMap = JSON.parse(localStorage.getItem('ultimo_formulario_establecimiento') || '{}');
+            {% for t in ruta %}
+                {% if t.formulario_previo %}
+                    if (navigator.onLine || !formMap[{{ t.establecimiento.id }}]) {
+                        formMap[{{ t.establecimiento.id }}] = "{{ t.formulario_previo|escapejs }}";
+                    }
+                {% endif %}
+            {% endfor %}
+            localStorage.setItem('ultimo_formulario_establecimiento', JSON.stringify(formMap));
+        } catch (e) {
+            console.error('Error actualizando formulario_previo cache:', e);
+        }
+
         // ===== PRECARGA GARANTIZADA PARA OPERACIÓN RURAL OFFLINE =====
         // Cargamos y guardamos manualmente cada formulario en el caché del SW
         // usando credenciales de sesión para que se sirvan correctamente offline.
         if (navigator.onLine && 'caches' in window) {
-            const CACHE_NAME = 'cbt-portal-v6';
+            const CACHE_NAME = 'cbt-portal-v9';
             console.log('🚒 Precargando formularios de inspección para modo rural...');
             caches.open(CACHE_NAME).then(cache => {
                 const urls = [

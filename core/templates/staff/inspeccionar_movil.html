@@ -239,6 +239,7 @@
             <div class="input-wrap">
                 <i class="bi bi-hash input-icon"></i>
                 <input type="text" id="numero_formulario" name="numero_formulario"
+                       value="{{ formulario_previo|default:'' }}"
                        placeholder="Ej: 004523" autocomplete="off"
                        inputmode="text" enterkeyhint="next">
             </div>
@@ -286,6 +287,7 @@
     //  CONFIGURACIÓN: datos del turno inyectados por Django
     // ================================================================
     const TURNO_ID           = {{ turno.id }};
+    const ESTABLECIMIENTO_ID = {{ turno.establecimiento.id }};
     const URL_FINALIZAR      = "{% url 'finalizar_turno' turno.id %}";
     const URL_AUSENTE        = "{% url 'reportar_ausencia' turno.id %}";
     const URL_MI_RUTA        = "/panel-operativo/mi-ruta/";
@@ -295,15 +297,35 @@
     // ================================================================
     function actualizarEstadoRed() {
         const banner = document.getElementById('net-banner');
-        if (navigator.onLine) {
-            banner.classList.remove('visible');
-        } else {
-            banner.classList.add('visible');
+        if (banner) {
+            if (navigator.onLine) {
+                banner.classList.remove('visible');
+            } else {
+                banner.classList.add('visible');
+            }
         }
     }
     window.addEventListener('online',  actualizarEstadoRed);
     window.addEventListener('offline', actualizarEstadoRed);
-    document.addEventListener('DOMContentLoaded', actualizarEstadoRed);
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        actualizarEstadoRed();
+        
+        // Autocompletar con el número de formulario de la caché local si existe
+        try {
+            const formMap = JSON.parse(localStorage.getItem('ultimo_formulario_establecimiento') || '{}');
+            const formNum = formMap[ESTABLECIMIENTO_ID];
+            if (formNum) {
+                const inputForm = document.getElementById('numero_formulario');
+                if (inputForm && !inputForm.value) {
+                    inputForm.value = formNum;
+                    console.log('✔ Autocompletado formulario desde cache local:', formNum);
+                }
+            }
+        } catch (e) {
+            console.error('Error recuperando formulario de caché local:', e);
+        }
+    });
 
     // ================================================================
     //  TOAST: notificación visual de éxito offline
@@ -365,6 +387,16 @@
             alert('Por favor, ingrese las observaciones o recomendaciones.');
             document.getElementById('observaciones').focus();
             return;
+        }
+
+        // Guardar el número de formulario en la caché local para autocompletados consecutivos
+        try {
+            const formMap = JSON.parse(localStorage.getItem('ultimo_formulario_establecimiento') || '{}');
+            formMap[ESTABLECIMIENTO_ID] = numForm;
+            localStorage.setItem('ultimo_formulario_establecimiento', JSON.stringify(formMap));
+            console.log('✔ Guardado formulario en cache local:', numForm);
+        } catch (e) {
+            console.error('Error guardando formulario en cache local:', e);
         }
 
         enviando = true;

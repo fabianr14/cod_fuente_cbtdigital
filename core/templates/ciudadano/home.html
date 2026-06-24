@@ -17,7 +17,7 @@
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight leading-none">
                 Hola, <span class="text-gradient-animate block sm:inline font-extrabold">{{ user.first_name }} {{ user.last_name }}</span>
             </h1>
-            <p class="text-sm sm:text-base md:text-lg text-slate-350 mt-2 font-semibold">Bienvenido a su centro de control ciudadano.</p>
+            <p class="text-sm sm:text-base md:text-lg text-slate-300 mt-2 font-semibold">Bienvenido a su centro de control ciudadano.</p>
         </div>
     </div>
 </div>
@@ -36,7 +36,7 @@
             </div>
             <div class="flex-grow">
                 <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">Agendar Inspección de Bomberos</h2>
-                <p class="text-xs sm:text-sm text-slate-350 mt-1.5 font-medium leading-relaxed">Obtenga su permiso de funcionamiento agendando una cita de inspección para cualquiera de sus locales.</p>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1.5 font-medium leading-relaxed">Obtenga su permiso de funcionamiento agendando una cita de inspección para cualquiera de sus locales.</p>
             </div>
         </div>
         
@@ -126,7 +126,7 @@
                         <p class="text-[10px] text-slate-400 uppercase font-black tracking-widest">Equipo Asignado</p>
                         <p class="text-base font-black text-white mt-0.5">{{ turno_hoy.inspector.get_full_name|default:"Por asignar" }}</p>
                         {% for asis in turno_hoy.asistentes.all %}
-                        <p class="text-xs text-slate-350 font-semibold mt-0.5"><i class="bi bi-person-plus text-[10px] text-slate-500 mr-1"></i>{{ asis.get_full_name }}</p>
+                        <p class="text-xs text-slate-300 font-semibold mt-0.5"><i class="bi bi-person-plus text-[10px] text-slate-400 mr-1"></i>{{ asis.get_full_name }}</p>
                         {% endfor %}
                     </div>
                 </div>
@@ -196,7 +196,7 @@
                         </div>
                         <div>
                             <h3 class="font-black text-white text-xl leading-snug mb-1">{{ local.nombre_comercial }}</h3>
-                            <div class="inline-flex items-center bg-white/10 px-3 py-1 rounded-full border border-white/10 text-[10px] font-black text-slate-350 uppercase tracking-widest mt-1">RUC: {{ local.propietario.perfil.ruc }}</div>
+                            <div class="inline-flex items-center bg-white/10 px-3 py-1 rounded-full border border-white/10 text-[10px] font-black text-slate-300 uppercase tracking-widest mt-1">RUC: {{ local.propietario.perfil.ruc }}</div>
                         </div>
                     </div>
                     
@@ -284,9 +284,9 @@
                             
                             <div class="absolute top-0 right-0">
                                 {% if turno.estado == 'CONFIRMADO' %}
-                                    <div class="bg-emerald-500/10 text-emerald-400 border-l border-b border-emerald-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl">Programado</div>
+                                    <div class="bg-emerald-500/10 text-emerald-400 border-l border-b border-emerald-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl rounded-tr-[2rem]">Programado</div>
                                 {% elif turno.estado == 'PENDIENTE' %}
-                                    <div class="group relative bg-amber-500/10 text-amber-400 border-l border-b border-amber-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl flex items-center gap-1 cursor-help">
+                                    <div class="group relative bg-amber-500/10 text-amber-400 border-l border-b border-amber-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl rounded-tr-[2rem] flex items-center gap-1 cursor-help">
                                         En Revisión <i class="bi bi-info-circle-fill"></i>
                                         <!-- Tooltip glassmorphism container -->
                                         <div class="absolute right-0 top-full mt-2 w-64 bg-slate-900/95 border border-slate-700/50 text-slate-200 p-3 rounded-2xl normal-case text-xs font-medium shadow-2xl backdrop-blur-md opacity-0 pointer-events-none group-hover:opacity-100 group-focus:opacity-100 transition-all duration-300 z-50 transform translate-y-1 group-hover:translate-y-0 text-left leading-relaxed">
@@ -297,9 +297,9 @@
                                         </div>
                                     </div>
                                 {% elif turno.estado == 'EJECUTADA' %}
-                                    <div class="bg-indigo-500/10 text-indigo-400 border-l border-b border-indigo-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl">En Informe</div>
+                                    <div class="bg-indigo-500/10 text-indigo-400 border-l border-b border-indigo-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl rounded-tr-[2rem]">En Informe</div>
                                 {% else %}
-                                    <div class="bg-slate-500/10 text-slate-450 border-l border-b border-slate-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl">{{ turno.get_estado_display }}</div>
+                                    <div class="bg-slate-500/10 text-slate-300 border-l border-b border-slate-500/20 px-4 py-2 font-black text-[10px] uppercase tracking-wider rounded-bl-2xl rounded-tr-[2rem]">{{ turno.get_estado_display }}</div>
                                 {% endif %}
                             </div>
                             
@@ -413,7 +413,7 @@
             <div class="absolute bottom-0 left-0 -ml-8 -mb-8 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl"></div>
             
             <h3 class="text-xl font-black text-white mb-2 relative z-10">¿Necesita ayuda?</h3>
-            <p class="text-sm text-slate-350 mb-6 relative z-10">Si tiene problemas con el sistema, comuníquese con nuestra central.</p>
+            <p class="text-sm text-slate-300 mb-6 relative z-10">Si tiene problemas con el sistema, comuníquese con nuestra central.</p>
             
             <div class="bg-white/5 backdrop-blur-sm rounded-2xl p-5 flex flex-col gap-4 border border-white/10 relative z-10 shadow-sm mb-6 hover-card-grow text-left">
                 <!-- Telephone squircle: Flat Blue -->
@@ -436,7 +436,7 @@
                     </div>
                     <div>
                         <p class="text-[10px] font-black text-slate-450 uppercase tracking-widest leading-none">Atención Presencial</p>
-                        <p class="text-sm font-bold text-slate-350 mt-1.5 leading-tight">Av. Manabí y Rafael Carvajal</p>
+                        <p class="text-sm font-bold text-slate-300 mt-1.5 leading-tight">Av. Manabí y Rafael Carvajal</p>
                     </div>
                 </div>
             </div>
@@ -470,7 +470,7 @@
                         </div>
                         <div>
                             <h3 class="text-3xl font-black text-white tracking-tight">Detalles</h3>
-                            <p class="text-slate-350 font-bold" id="det_local_nombre"></p>
+                            <p class="text-slate-300 font-bold" id="det_local_nombre"></p>
                         </div>
                     </div>
                     <button onclick="cerrarModal()" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-all border border-white/10">
@@ -500,7 +500,7 @@
                 <div class="bg-slate-950 text-white p-6 rounded-[2rem] mb-8 relative overflow-hidden border border-white/10 shadow-lg">
                     <div class="relative z-10">
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Observaciones Técnicas</p>
-                        <p class="text-sm font-medium leading-relaxed text-slate-350" id="det_observaciones">No se registran observaciones adicionales.</p>
+                        <p class="text-sm font-medium leading-relaxed text-slate-300" id="det_observaciones">No se registran observaciones adicionales.</p>
                     </div>
                     <div class="absolute top-0 right-0 p-4 opacity-5">
                         <i class="bi bi-clipboard-check text-6xl"></i>

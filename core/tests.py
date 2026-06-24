@@ -29,7 +29,7 @@ class VistasCoreTest(TestCase):
         self.local = Establecimiento.objects.create(
             propietario=self.user,
             nombre_comercial="LOCAL DE PRUEBA CBT",
-            parroquia='TULCAN_CENTRO',
+            parroquia='TULCAN',
             ubicacion=Point(-77.70, 0.82, srid=4326)
         )
 

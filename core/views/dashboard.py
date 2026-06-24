@@ -343,28 +343,32 @@ def gestion_logistica(request):
 
     bloque = request.GET.get('bloque', '')
     zona = request.GET.get('zona', '')
+    q = request.GET.get('q', '')
 
     if bloque:
         turnos = turnos.filter(bloque=bloque)
     if zona:
-        filtro_zona = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN_CENTRO'
+        filtro_zona = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN'
         turnos = turnos.filter(establecimiento__parroquia=filtro_zona)
 
-    # 2. Estado de Inspectores (Live Tracking)
-    # Buscamos inspectores que tengan turnos asignados (como líderes o asistentes) en esta fecha
-    inspectores_lideres = turnos.filter(inspector__isnull=False).values_list('inspector_id', flat=True)
-    inspectores_asistentes = turnos.filter(asistentes__isnull=False).values_list('asistentes__id', flat=True)
-    
-    # Combinar y desduplicar IDs de inspectores participantes hoy
-    inspectores_ids = list(set(list(inspectores_lideres) + list(inspectores_asistentes)))
+    # 2. Estado de Inspectores (Live Tracking) / Agrupación en Equipos
+    # Buscamos inspectores líderes únicos
+    lideres_ids = turnos.filter(inspector__isnull=False).values_list('inspector_id', flat=True).distinct()
+    lideres_activos = User.objects.filter(id__in=lideres_ids).order_by('first_name', 'id')
     
     staff_live = []
-    for inspector_id in inspectores_ids:
-        inspector = User.objects.get(id=inspector_id)
+    equipo_por_lider_id = {}
+    
+    for i, leader in enumerate(lideres_activos, 1):
+        team_name = f"Equipo {i}"
         
-        # Obtener el último evento que este inspector reportó directamente hoy o en la fecha de filtro con GPS real
+        # Obtener los asistentes únicos que apoyan a este líder hoy (en turnos de este día/filtros)
+        asistentes_lider_ids = turnos.filter(inspector=leader, asistentes__isnull=False).values_list('asistentes__id', flat=True).distinct()
+        asistentes_lider = User.objects.filter(id__in=asistentes_lider_ids).order_by('first_name', 'id')
+        
+        # Obtener el último evento de este líder hoy o en la fecha de filtro con GPS real
         ultimo_ev = EventoInspeccion.objects.filter(
-            inspector=inspector,
+            inspector=leader,
             fecha_evento__date=fecha_filtro,
             latitud__isnull=False,
             longitud__isnull=False
@@ -373,34 +377,70 @@ def gestion_logistica(request):
         # Si no hay evento en la fecha del filtro, buscar su última posición reportada globalmente con GPS real
         if not ultimo_ev:
             ultimo_ev = EventoInspeccion.objects.filter(
-                inspector=inspector,
+                inspector=leader,
                 latitud__isnull=False,
                 longitud__isnull=False
             ).order_by('-fecha_evento').first()
-        
-        # Calcular estadísticas basadas en turnos (liderados o asistidos)
+            
         proximos = turnos.filter(
-            Q(inspector=inspector) | Q(asistentes=inspector),
+            inspector=leader,
             estado='CONFIRMADO'
         ).distinct().count()
         
         completados = turnos.filter(
-            Q(inspector=inspector) | Q(asistentes=inspector),
+            inspector=leader,
             estado__in=['TERMINADO', 'REPROBADO']
         ).distinct().count()
         
-        staff_live.append({
-            'user': inspector,
+        team_info = {
+            'team_name': team_name,
+            'user': leader,
+            'asistentes': list(asistentes_lider),
             'ultimo_evento': ultimo_ev,
             'proximos_turnos': proximos,
             'completados': completados
-        })
+        }
+        staff_live.append(team_info)
+        equipo_por_lider_id[leader.id] = team_info
 
-    # 3. Inspectores para asignación
+    # Calcular inspectores ocupados en esta fecha y bloque (antes del filtro q)
+    turnos_ocupados = Turno.objects.filter(
+        agenda__fecha=fecha_filtro,
+        estado__in=['PENDIENTE', 'CONFIRMADO', 'EJECUTADA']
+    )
+    if bloque:
+        turnos_ocupados = turnos_ocupados.filter(bloque=bloque)
+    busy_lideres = turnos_ocupados.filter(inspector__isnull=False).values_list('inspector_id', flat=True)
+    busy_asistentes = turnos_ocupados.filter(asistentes__isnull=False).values_list('asistentes__id', flat=True)
+    busy_inspectors_ids = list(set(list(busy_lideres) + list(busy_asistentes)))
+
+    # 3. Aplicar filtro de búsqueda por texto q si se proporciona
+    if q:
+        turnos = turnos.filter(
+            Q(establecimiento__nombre_comercial__icontains=q) |
+            Q(establecimiento__razon_social__icontains=q) |
+            Q(establecimiento__direccion__icontains=q)
+        )
+
+    # 4. Asignar team_name a los turnos para renderizarlo en las plantillas y el mapa
+    for t in turnos:
+        if t.inspector_id and t.inspector_id in equipo_por_lider_id:
+            t.team_name = equipo_por_lider_id[t.inspector_id]['team_name']
+        else:
+            t.team_name = None
+
+    # 5. Inspectores para asignación
     todos_inspectores = User.objects.filter(is_staff=True, is_active=True).order_by('first_name')
 
-    # 4. Paginación de Turnos (10 por página)
+    # 6. Paginación de Turnos (10 por página)
     from django.core.paginator import Paginator
+    turnos_todos = list(turnos)
+    for t in turnos_todos:
+        if t.inspector_id and t.inspector_id in equipo_por_lider_id:
+            t.team_name = equipo_por_lider_id[t.inspector_id]['team_name']
+        else:
+            t.team_name = None
+
     paginator = Paginator(turnos, 10)
     page_number = request.GET.get('page')
     turnos_paginados = paginator.get_page(page_number)
@@ -408,11 +448,14 @@ def gestion_logistica(request):
     context = {
         'fecha_filtro': fecha_filtro,
         'turnos': turnos_paginados,
+        'turnos_todos': turnos_todos,
         'staff_live': staff_live,
         'inspectores': todos_inspectores,
+        'busy_inspectors_ids': busy_inspectors_ids,
         'hoy': hoy,
         'bloque_actual': bloque,
-        'zona_actual': zona
+        'zona_actual': zona,
+        'q_actual': q,
     }
     
     return render(request, 'staff/gestion_logistica.html', context)
@@ -425,65 +468,106 @@ def asignar_inspector_manual(request):
     """
     Asignación manual en caliente de múltiples inspectores a una cita operativa.
     El primer inspector seleccionado es el LIDER; los restantes son ASISTENTES.
+    Permite también cambiar la jornada de la cita (bloque).
     """
     if request.method == 'POST':
         turno_id = request.POST.get('turno_id')
         inspector_ids = request.POST.getlist('inspectores_ids') # Obtiene múltiples IDs de checkboxes
+        nuevo_bloque = request.POST.get('bloque')
         
         turno = get_object_or_404(Turno, id=turno_id)
         
-        if inspector_ids:
-            # 1. Asignar líder (el primero de la lista)
-            lider_id = inspector_ids[0]
-            lider = get_object_or_404(User, id=lider_id, is_staff=True)
-            
-            # Si el turno cambia de inspector, y ya se había iniciado su recorrido o ejecución,
-            # reiniciamos el estado a CONFIRMADO y eliminamos eventos previos de tracking para este turno.
-            if turno.inspector != lider or turno.estado == 'EJECUTADA':
-                # Eliminar todos los eventos de tracking antiguos de este turno para que el nuevo equipo empiece de cero
-                turno.eventos.all().delete()
-                turno.estado = 'CONFIRMADO'
-                logger.info(f"HOT-SWAP | Cita operativa {turno.id} reasignada a {lider.username}. Se reiniciaron eventos de tracking y estado de ejecución.")
-            
-            turno.inspector = lider
-            
-            if turno.estado == 'PENDIENTE':
-                turno.estado = 'CONFIRMADO'
-            turno.save()
-            
-            # 2. Asignar asistentes (los restantes)
-            asistentes_ids = inspector_ids[1:]
-            asistentes = User.objects.filter(id__in=asistentes_ids, is_staff=True)
-            turno.asistentes.set(asistentes) # Limpia y re-asigna
-            
-            # Notificaciones al propietario e inspectores
-            Notificacion.objects.create(
-                usuario=turno.establecimiento.propietario,
-                titulo="Inspectores Asignados 🚒",
-                mensaje=f"Se ha asignado un equipo de prevención liderado por {lider.get_full_name()} para su inspección.",
-                tipo="SUCCESS"
-            )
-            
-            # Notificar a todo el equipo
-            for ins in [lider] + list(asistentes):
-                Notificacion.objects.create(
-                    usuario=ins,
-                    titulo="Nueva Inspección Asignada 📋",
-                    mensaje=f"Tienes asignada la inspección conjunta en el local {turno.establecimiento.nombre_comercial}.",
-                    tipo="INFO"
-                )
-            
-            nombres_equipo = ", ".join([u.get_full_name() for u in [lider] + list(asistentes)])
-            messages.success(request, f"Se asignó el equipo de inspección ({nombres_equipo}) al local {turno.establecimiento.nombre_comercial}.")
-        else:
-            # Limpiar asignaciones y restaurar estado
-            turno.inspector = None
-            turno.asistentes.clear()
-            turno.eventos.all().delete()
-            if turno.estado == 'EJECUTADA':
-                turno.estado = 'CONFIRMADO'
-            turno.save()
-            messages.info(request, f"Se eliminó el equipo asignado del local {turno.establecimiento.nombre_comercial}.")
+        original_estado = turno.estado
+        original_bloque = turno.bloque
+        original_inspector = turno.inspector
+        
+        from django.core.exceptions import ValidationError
+        
+        try:
+            with transaction.atomic():
+                # 1. Actualizar el bloque si viene en POST y es válido
+                if nuevo_bloque in ['MANANA', 'TARDE']:
+                    turno.bloque = nuevo_bloque
+                
+                # 2. Si el turno estaba en NO_REALIZADA y el bloque cambió o se reasigna inspector,
+                # permitimos cambiar el estado a CONFIRMADO (o PENDIENTE si no hay líder) activándolo de nuevo
+                if original_estado == 'NO_REALIZADA':
+                    turno._bypass_state_transitions = True
+                    turno.estado = 'CONFIRMADO' if (turno.inspector or inspector_ids) else 'PENDIENTE'
+                
+                if inspector_ids:
+                    # Asignar líder (el primero de la lista)
+                    lider_id = inspector_ids[0]
+                    lider = get_object_or_404(User, id=lider_id, is_staff=True)
+                    
+                    # Si el turno cambia de inspector, y ya se había iniciado su recorrido o ejecución,
+                    # reiniciamos el estado a CONFIRMADO y eliminamos eventos previos de tracking para este turno.
+                    if turno.inspector != lider or turno.estado == 'EJECUTADA':
+                        # Eliminar todos los eventos de tracking antiguos de este turno para que el nuevo equipo empiece de cero
+                        turno.eventos.all().delete()
+                        turno.estado = 'CONFIRMADO'
+                        logger.info(f"HOT-SWAP | Cita operativa {turno.id} reasignada a {lider.username}. Se reiniciaron eventos de tracking y estado de ejecución.")
+                    
+                    turno.inspector = lider
+                    
+                    if turno.estado == 'PENDIENTE':
+                        turno.estado = 'CONFIRMADO'
+                    
+                    # Guardamos el turno. Esto disparará clean() y full_clean()
+                    turno.save()
+                    
+                    # Asignar asistentes (los restantes)
+                    asistentes_ids = inspector_ids[1:]
+                    asistentes = User.objects.filter(id__in=asistentes_ids, is_staff=True)
+                    turno.asistentes.set(asistentes) # Limpia y re-asigna
+                    
+                    # Notificaciones al propietario e inspectores
+                    Notificacion.objects.create(
+                        usuario=turno.establecimiento.propietario,
+                        titulo="Inspectores Asignados 🚒",
+                        mensaje=f"Se ha asignado un equipo de prevención liderado por {lider.get_full_name()} para su inspección.",
+                        tipo="SUCCESS"
+                    )
+                    
+                    # Notificar a todo el equipo
+                    for ins in [lider] + list(asistentes):
+                        Notificacion.objects.create(
+                            usuario=ins,
+                            titulo="Nueva Inspección Asignada 📋",
+                            mensaje=f"Tienes asignada la inspección conjunta en el local {turno.establecimiento.nombre_comercial}.",
+                            tipo="INFO"
+                        )
+                    
+                    nombres_equipo = ", ".join([u.get_full_name() for u in [lider] + list(asistentes)])
+                    messages.success(
+                        request,
+                        f"Se asignó el equipo ({nombres_equipo}) y jornada ({turno.get_bloque_display()}) al local {turno.establecimiento.nombre_comercial}."
+                    )
+                else:
+                    # Limpiar asignaciones y restaurar estado
+                    turno.inspector = None
+                    if turno.estado == 'EJECUTADA':
+                        turno.estado = 'CONFIRMADO'
+                    
+                    # Guardamos el turno.
+                    turno.save()
+                    
+                    # Una vez guardado con éxito, limpiamos asistentes y eventos
+                    turno.asistentes.clear()
+                    turno.eventos.all().delete()
+                    
+                    messages.info(
+                        request,
+                        f"Se actualizó la jornada ({turno.get_bloque_display()}) y se eliminó el equipo asignado del local {turno.establecimiento.nombre_comercial}."
+                    )
+        except ValidationError as e:
+            if hasattr(e, 'message_dict'):
+                error_msg = "; ".join([f"{k}: {', '.join(v)}" for k, v in e.message_dict.items()])
+            elif hasattr(e, 'messages'):
+                error_msg = "; ".join(e.messages)
+            else:
+                error_msg = str(e)
+            messages.error(request, f"No se pudo guardar la asignación: {error_msg}")
             
     return redirect(request.META.get('HTTP_REFERER', 'gestion_logistica'))
 
@@ -494,17 +578,14 @@ def asignar_inspector_manual(request):
 def asignar_lote_inspectores(request):
     """
     Asignación masiva en lote para múltiples turnos a la vez.
-    Permite escoger de forma explícita 1 LÍDER y múltiples ASISTENTES de apoyo.
+    Soporta dos modos:
+    1. Selección explícita mediante turno_ids (Checkboxes).
+    2. Selección por filtros (fecha, bloque, zona) de todo un sector/jornada.
     """
     if request.method == 'POST':
-        turno_ids = request.POST.getlist('turno_ids') # Lista de IDs de turnos seleccionados
         lider_id = request.POST.get('lider_id') # ID del Inspector Líder
         asistentes_ids = request.POST.getlist('asistentes_ids') # Lista de IDs de Asistentes
         
-        if not turno_ids:
-            messages.error(request, "Debe seleccionar al menos una cita para asignar en lote.")
-            return redirect(request.META.get('HTTP_REFERER', 'gestion_logistica'))
-            
         if not lider_id:
             messages.error(request, "Debe seleccionar al menos un Inspector Líder.")
             return redirect(request.META.get('HTTP_REFERER', 'gestion_logistica'))
@@ -512,6 +593,44 @@ def asignar_lote_inspectores(request):
         lider = get_object_or_404(User, id=lider_id, is_staff=True)
         asistentes = User.objects.filter(id__in=asistentes_ids, is_staff=True)
         
+        turno_ids = request.POST.getlist('turno_ids') # Lista de IDs de turnos seleccionados
+        por_filtro = request.POST.get('asignacion_por_filtro') == '1'
+        
+        if por_filtro:
+            from django.db.models import Subquery, OuterRef
+            from datetime import date, datetime
+            
+            fecha_str = request.POST.get('filtro_fecha')
+            try:
+                fecha_filtro = datetime.strptime(fecha_str, '%Y-%m-%d').date()
+            except (ValueError, TypeError):
+                fecha_filtro = date.today()
+                
+            bloque = request.POST.get('filtro_bloque', '')
+            zona = request.POST.get('filtro_zona', '')
+            
+            # Recreamos la consulta de turnos activos para el lote (excluyendo terminados/reprobados)
+            latest_turno_id = Turno.objects.filter(
+                establecimiento=OuterRef('establecimiento'),
+                agenda__fecha=fecha_filtro
+            ).order_by('-id').values('id')[:1]
+            
+            turnos_lote = Turno.objects.filter(
+                id=Subquery(latest_turno_id)
+            ).exclude(estado__in=['TERMINADO', 'REPROBADO'])
+            
+            if bloque:
+                turnos_lote = turnos_lote.filter(bloque=bloque)
+            if zona:
+                filtro_zona = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN'
+                turnos_lote = turnos_lote.filter(establecimiento__parroquia=filtro_zona)
+                
+            turno_ids = list(turnos_lote.values_list('id', flat=True))
+            
+        if not turno_ids:
+            messages.error(request, "Debe seleccionar al menos una cita para asignar o filtrar un sector con citas pendientes.")
+            return redirect(request.META.get('HTTP_REFERER', 'gestion_logistica'))
+            
         count = 0
         for t_id in turno_ids:
             turno = get_object_or_404(Turno, id=t_id)
@@ -548,7 +667,7 @@ def asignar_lote_inspectores(request):
             )
             
         nombres_equipo = ", ".join([u.get_full_name() for u in [lider] + list(asistentes)])
-        messages.success(request, f"¡Asignación en Lote Completada! Se asignó el equipo ({nombres_equipo}) a {count} citas seleccionadas.")
+        messages.success(request, f"¡Asignación en Lote Completada! Se asignó el equipo ({nombres_equipo}) a {count} citas.")
         
     return redirect(request.META.get('HTTP_REFERER', 'gestion_logistica'))
 
@@ -584,7 +703,7 @@ def auto_asignar_inspectores(request):
         if bloque:
             turnos_sin_asignar = turnos_sin_asignar.filter(bloque=bloque)
         if zona:
-            filtro_zona = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN_CENTRO'
+            filtro_zona = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN'
             turnos_sin_asignar = turnos_sin_asignar.filter(establecimiento__parroquia=filtro_zona)
         
         if not turnos_sin_asignar.exists():

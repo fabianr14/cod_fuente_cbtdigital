@@ -47,7 +47,7 @@ def local(contribuyente, tipo_establecimiento):
         razon_social="MARIO BENAVIDES DISTRIBUIDORA",
         nombre_comercial="ALMACÉN BENAVIDES",
         tipo=tipo_establecimiento,
-        parroquia="TULCAN_CENTRO",
+        parroquia="TULCAN",
         direccion="Calle Sucre y Chimborazo",
         ubicacion=Point(-77.7081, 0.8234, srid=4326),
         ubicacion_verificada=True
@@ -59,7 +59,7 @@ def agenda():
     hoy = date.today()
     return AgendaDiaria.objects.create(
         fecha=hoy,
-        parroquia_destino="TULCAN_CENTRO",
+        parroquia_destino="TULCAN",
         capacidad_manana=5,
         capacidad_tarde=5,
         cupos_habilitados=True
@@ -846,7 +846,7 @@ def test_hoja_ruta_sin_duplicados(inspector, local):
     client.force_login(inspector)
     
     # La zona de local.parroquia (ej. Tulcán Centro es SUR)
-    zona = 'SUR' if local.parroquia == 'TULCAN_CENTRO' else 'NORTE'
+    zona = 'SUR' if local.parroquia == 'TULCAN' else 'NORTE'
     url = f"{reverse('hoja_ruta')}?bloque=MANANA&zona={zona}&fecha={date.today().strftime('%Y-%m-%d')}"
     
     response = client.get(url)
@@ -1820,7 +1820,7 @@ def test_carga_masiva_excel_simulada(inspector, tipo_establecimiento):
     # Dado que values_only=True y min_row=2 son pasados a iter_rows(),
     # iter_rows() debe retornar directamente una lista de tuplas/listas con los valores de las celdas (sin la fila 1 de cabecera)
     mock_ws.iter_rows.return_value = [
-        ("0408887771", "ANITA LOPEZ", "0408887771001", "ANITA LOPEZ COMERCIAL", "COMERCIAL ANITA", tipo_establecimiento.nombre, "TULCAN_CENTRO", "Calle Boyaca", "0995554443")
+        ("0408887771", "ANITA LOPEZ", "0408887771001", "ANITA LOPEZ COMERCIAL", "COMERCIAL ANITA", tipo_establecimiento.nombre, "TULCAN", "Calle Boyaca", "0995554443")
     ]
     
     # Crear un archivo ficticio para subir en el formulario
@@ -1993,7 +1993,7 @@ def test_additional_dashboard_views_coverage(inspector, contribuyente, local, ag
     # creamos el Turno, y luego movemos la agenda al pasado para simular el paso del tiempo.
     agenda_futura = type(agenda).objects.create(
         fecha=date.today() + timedelta(days=5),
-        parroquia_destino="TULCAN_CENTRO"
+        parroquia_destino="TULCAN"
     )
     turno_vencido = Turno.objects.create(
         agenda=agenda_futura,
@@ -2306,7 +2306,7 @@ def test_targeted_citizen_views_untested_branches(inspector, contribuyente, loca
     # double active reservation
     agenda_futura = type(agenda).objects.create(
         fecha=date.today() + timedelta(days=5),
-        parroquia_destino="TULCAN_CENTRO"
+        parroquia_destino="TULCAN"
     )
     # turno_today is currently active, so double active registration error triggers
     res = client.post(reverse('agendar_turno'), {
@@ -2479,7 +2479,7 @@ def test_extra_citizen_coverage(inspector, contribuyente, local, agenda, turno_b
         razon_social="OTRO LOCAL R.S.",
         nombre_comercial="OTRO LOCAL",
         tipo=local.tipo,
-        parroquia="TULCAN_CENTRO",
+        parroquia="TULCAN",
         direccion="Direccion 2",
         ubicacion_verificada=False
     )
@@ -2622,7 +2622,7 @@ def test_extra_dashboard_coverage(inspector, contribuyente, local, agenda, turno
     # 3. reportar_ausencia incorrect date
     agenda_futura = type(agenda).objects.create(
         fecha=date.today() + timedelta(days=2),
-        parroquia_destino="TULCAN_CENTRO"
+        parroquia_destino="TULCAN"
     )
     turno_futuro = Turno.objects.create(
         agenda=agenda_futura,
@@ -2737,7 +2737,7 @@ def test_extra_directory_coverage(inspector, contribuyente, local, agenda, tipo_
         'nombre_comercial': 'NUEVO NOMBRE',
         'razon_social': 'NUEVA R.S.',
         'direccion': 'NUEVA DIRECCION',
-        'parroquia': 'TULCAN_CENTRO',
+        'parroquia': 'TULCAN',
         'tipo': tipo_establecimiento.id,
         'latitud': 'invalid-lat',
         'longitud': 'invalid-lon'
@@ -2748,7 +2748,7 @@ def test_extra_directory_coverage(inspector, contribuyente, local, agenda, tipo_
         'nombre_comercial': 'NUEVO NOMBRE',
         'razon_social': 'NUEVA R.S.',
         'direccion': 'NUEVA DIRECCION',
-        'parroquia': 'TULCAN_CENTRO',
+        'parroquia': 'TULCAN',
         'tipo': tipo_establecimiento.id,
         'latitud': '0.8234',
         'longitud': '-77.7081'
@@ -2759,7 +2759,7 @@ def test_extra_directory_coverage(inspector, contribuyente, local, agenda, tipo_
         'nombre_comercial': 'NUEVO NOMBRE',
         'razon_social': 'NUEVA R.S.',
         'direccion': 'NUEVA DIRECCION',
-        'parroquia': 'TULCAN_CENTRO',
+        'parroquia': 'TULCAN',
         'tipo': tipo_establecimiento.id,
         'latitud': '10.0',
         'longitud': '-10.0'
@@ -2958,11 +2958,11 @@ def test_extra_management_coverage(inspector, contribuyente, local, agenda, turn
     assert res.status_code == 200
 
     # 9. solicitudes_pendientes with search query / filter params
-    res = client.get(f"{reverse('solicitudes_pendientes')}?q=ALMACEN&parroquia=TULCAN_CENTRO")
+    res = client.get(f"{reverse('solicitudes_pendientes')}?q=ALMACEN&parroquia=TULCAN")
     assert res.status_code == 200
 
     # 10. gestion_inspecciones filters
-    res = client.get(f"{reverse('gestion_inspecciones')}?estado=PENDIENTE&inspector_id={inspector.id}&parroquia=TULCAN_CENTRO")
+    res = client.get(f"{reverse('gestion_inspecciones')}?estado=PENDIENTE&inspector_id={inspector.id}&parroquia=TULCAN")
     assert res.status_code == 200
 
     # 11. cierre_inspecciones filters

@@ -5,17 +5,22 @@
 {% block content %}
 <div class="max-w-7xl mx-auto">
 
-    <!-- Encabezado & Filtros -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 border-b border-slate-100 pb-6">
+    <!-- Encabezado de la Página -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-bold text-slate-800">Directorio de Establecimientos</h1>
             <p class="text-slate-500 text-sm">Gestión de locales, historial y propiedad.</p>
         </div>
-        
-        <!-- Controles de Búsqueda y Filtro (Server-side) -->
-        <form method="GET" class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+        <a href="{% url 'alta_contribuyente' %}" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition-all shadow-md active:scale-95 transform">
+            <i class="bi bi-plus-circle"></i> <span>Nuevo Local</span>
+        </a>
+    </div>
+
+    <!-- Controles de Búsqueda y Filtro (Server-side) -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 mb-8 shadow-sm">
+        <form method="GET" class="flex flex-col md:flex-row items-center gap-3 w-full">
             <!-- Buscar -->
-            <div class="relative w-full sm:w-80">
+            <div class="relative flex-grow w-full md:w-auto">
                 <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
                 <input type="text" name="q" value="{{ query }}" placeholder="Buscar por RUC, nombre o dueño..." 
                        class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none transition-all text-sm">
@@ -27,7 +32,7 @@
             </div>
 
             <!-- Filtrar por Tipo -->
-            <div class="w-full sm:w-56">
+            <div class="w-full md:w-64">
                 <select name="tipo" onchange="this.form.submit()" 
                         class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red outline-none text-sm bg-white text-slate-700 font-medium">
                     <option value="">Todos los tipos</option>
@@ -37,7 +42,7 @@
                 </select>
             </div>
             
-            <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-sm transition-all shadow-sm">
+            <button type="submit" class="w-full md:w-auto px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-sm transition-all shadow-sm">
                 Buscar
             </button>
         </form>

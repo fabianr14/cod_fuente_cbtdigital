@@ -48,6 +48,7 @@ def api_buscar_propietario(request):
 
 @login_required
 def api_mis_notificaciones(request):
+    from django.utils import timezone
     notificaciones = Notificacion.objects.filter(usuario=request.user, leido=False)[:5]
     data = []
     for n in notificaciones:
@@ -56,7 +57,7 @@ def api_mis_notificaciones(request):
             'titulo': n.titulo,
             'mensaje': n.mensaje,
             'tipo': n.tipo,
-            'fecha': n.fecha_creacion.strftime("%H:%M"),
+            'fecha': timezone.localtime(n.fecha_creacion).strftime("%H:%M"),
             'link': n.link
         })
     return JsonResponse({'count': len(data), 'notificaciones': data})

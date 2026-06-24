@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     
     <!-- Tailwind Production Minified CSS -->
-    <link rel="stylesheet" href="{% static 'css/tailwind_prod_v1.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tailwind_prod_v1.css' %}?v=1.0.2">
     
     <style>
         /* Apple-inspired responsive viewport safeguards */
@@ -262,9 +262,32 @@
                 }, 300);
             }
         }
+        // Seguimiento del último botón clickeado para compatibilidad cruzada de navegadores (Safari/Firefox en Linux/macOS)
+        let lastClickedSubmitButton = null;
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('button, input[type="submit"], input[type="button"]');
+            if (btn) {
+                lastClickedSubmitButton = btn;
+            }
+        });
+
         // Solo activar loader en formularios que hagan submit real al servidor
         document.addEventListener('submit', function(e) { 
             if (e.defaultPrevented) return;
+            
+            // Evitar mostrar loader si el botón activo tiene atributos de descarga o exclusión
+            const activeEl = lastClickedSubmitButton || document.activeElement;
+            if (activeEl) {
+                if (activeEl.hasAttribute('download') || 
+                    activeEl.getAttribute('data-no-loader') === 'true' || 
+                    activeEl.getAttribute('formaction')?.includes('excel') || 
+                    (activeEl.formaction && activeEl.formaction.includes('excel'))) {
+                    lastClickedSubmitButton = null;
+                    return;
+                }
+            }
+            lastClickedSubmitButton = null;
+            
             if(!e.target.target && navigator.onLine) showLoader(); 
         });
         document.addEventListener('click', function(e) {
@@ -273,7 +296,7 @@
             const link = e.target.closest('a');
             if (link) {
                 const hrefAttr = link.getAttribute('href');
-                if (hrefAttr && !hrefAttr.startsWith('#') && !hrefAttr.includes('javascript') && link.target !== '_blank' && !link.getAttribute('download')) {
+                if (hrefAttr && !hrefAttr.startsWith('#') && !hrefAttr.includes('javascript') && link.target !== '_blank' && !link.getAttribute('download') && link.getAttribute('data-no-loader') !== 'true') {
                     showLoader();
                 }
             }

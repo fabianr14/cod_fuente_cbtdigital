@@ -94,6 +94,13 @@
                 </select>
             </div>
 
+            <!-- Búsqueda -->
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2">
+                <i class="bi bi-search text-slate-400 text-xs"></i>
+                <input type="text" name="q" value="{{ q_actual|default:'' }}" placeholder="Buscar local..."
+                       class="text-xs font-bold text-slate-700 bg-transparent border-none focus:ring-0 outline-none p-0 w-36">
+            </div>
+
             <button type="submit" class="bg-brand-red text-white text-[10px] font-black uppercase tracking-wider px-4 py-2.5 rounded-xl hover:bg-red-700 transition-all shadow-sm shrink-0">
                 Filtrar 🔍
             </button>
@@ -190,6 +197,76 @@
                 {% endif %}
             </div>
 
+            {% if request.user.is_superuser %}
+            <!-- PANEL DE ASIGNACIÓN RÁPIDA POR SECTOR/FILTRO -->
+            <div class="bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/80 rounded-3xl p-5 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <span class="text-[8px] font-black bg-blue-100 text-blue-700 px-2 py-0.5 rounded-lg uppercase tracking-widest border border-blue-200">
+                            Asignación por Filtro Activo
+                        </span>
+                        <h3 class="text-sm font-black text-slate-800 mt-1">
+                            Asignar Equipo a todo el Sector
+                        </h3>
+                        <p class="text-xs text-slate-500">
+                            Se asignará el equipo seleccionado a todas las citas de 
+                            <strong class="text-slate-705">
+                                {% if bloque_actual == 'MANANA' %}☀️ Mañana{% elif bloque_actual == 'TARDE' %}🌙 Tarde{% else %}Todas las jornadas{% endif %}
+                            </strong> en 
+                            <strong class="text-slate-705">
+                                {% if zona_actual == 'NORTE' %}Zona Norte (González Suárez){% elif zona_actual == 'SUR' %}Zona Sur (Tulcán){% else %}Todas las zonas{% endif %}
+                            </strong> para la fecha seleccionada.
+                        </p>
+                    </div>
+                </div>
+
+                <form action="{% url 'asignar_lote_inspectores' %}" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="asignacion_por_filtro" value="1">
+                    <input type="hidden" name="filtro_fecha" value="{{ fecha_filtro|date:'Y-m-d' }}">
+                    <input type="hidden" name="filtro_bloque" value="{{ bloque_actual|default:'' }}">
+                    <input type="hidden" name="filtro_zona" value="{{ zona_actual|default:'' }}">
+
+                    <!-- Selector de Líder -->
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest">👑 Inspector Líder</label>
+                        <select name="lider_id" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 outline-none shadow-sm focus:border-slate-400 transition-colors">
+                            <option value="">Seleccione Líder...</option>
+                            {% for ins in inspectores %}
+                            <option value="{{ ins.id }}" {% if ins.id in busy_inspectors_ids %}disabled class="text-slate-400"{% endif %}>
+                                {{ ins.get_full_name }}{% if ins.id in busy_inspectors_ids %} (Ocupado){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Selector de Apoyos (Checkboxes Dropdown) -->
+                    <div class="space-y-1 relative" id="dropdown-asistentes-filtro-container">
+                        <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest">👥 Inspectores de Apoyo</label>
+                        <button type="button" id="btn-dropdown-asistentes-filtro" class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors w-full shadow-sm">
+                            <span class="truncate" id="span-asistentes-filtro-label">Apoyos (0)</span>
+                            <i class="bi bi-chevron-down text-[10px]"></i>
+                        </button>
+                        <div id="dropdown-asistentes-filtro-menu" class="absolute top-14 left-0 z-50 w-full bg-white border border-slate-200 rounded-2xl shadow-xl p-3.5 hidden space-y-2 max-h-48 overflow-y-auto">
+                            {% for ins in inspectores %}
+                            <div class="flex items-center gap-2 py-0.5">
+                                <input type="checkbox" name="asistentes_ids" value="{{ ins.id }}" id="asistente-filtro-{{ ins.id }}" class="asistente-filtro-check w-3.5 h-3.5 rounded text-brand-red focus:ring-brand-red border-slate-350 cursor-pointer" {% if ins.id in busy_inspectors_ids %}disabled{% endif %}>
+                                <label for="asistente-filtro-{{ ins.id }}" class="text-[11px] font-bold {% if ins.id in busy_inspectors_ids %}text-slate-400 cursor-not-allowed{% else %}text-slate-650 cursor-pointer{% endif %} select-none truncate">
+                                    {{ ins.get_full_name }}{% if ins.id in busy_inspectors_ids %} (Ocupado){% endif %}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Botón de Ejecutar -->
+                    <button type="submit" class="py-2 px-5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-[10px] uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5 h-[38px] w-full">
+                        Asignar al Sector <i class="bi bi-lightning-charge-fill text-yellow-400"></i>
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+
             <!-- CUADRÍCULA DE TARJETAS TÁCTILES CON SOPORTE DE MULTI-INSPECTORES -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {% for t in turnos %}
@@ -249,28 +326,67 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="turno_id" value="{{ t.id }}">
                                 
-                                <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100 space-y-2">
-                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Asignar Equipo:</p>
-                                    <div class="grid grid-cols-1 gap-1.5 max-h-32 overflow-y-auto pr-1">
-                                        {% for ins in inspectores %}
-                                        <div class="flex items-center gap-2">
-                                            <input type="checkbox" name="inspectores_ids" value="{{ ins.id }}" 
-                                                   id="chk-{{ t.id }}-{{ ins.id }}"
-                                                   class="w-3.5 h-3.5 rounded text-brand-red focus:ring-brand-red border-slate-350"
-                                                   {% if t.inspector_id == ins.id or ins in t.asistentes.all %}checked{% endif %}>
-                                            <label for="chk-{{ t.id }}-{{ ins.id }}" class="text-[11px] font-bold text-slate-700 flex flex-wrap items-center gap-1 cursor-pointer">
-                                                <span>{{ ins.get_full_name }}</span>
-                                                {% if t.inspector_id == ins.id %}
-                                                <span class="text-[7px] bg-red-100 text-brand-red px-1 rounded font-black uppercase">👑 Líder</span>
-                                                {% elif ins in t.asistentes.all %}
-                                                <span class="text-[7px] bg-blue-100 text-blue-600 px-1 rounded font-black uppercase">Apoyo</span>
-                                                {% endif %}
-                                            </label>
+                                <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100 space-y-2.5">
+                                    <!-- Selector de Jornada (Mañana/Tarde) -->
+                                    <div class="space-y-1">
+                                        <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                                            <i class="bi bi-clock"></i> Jornada del Turno
+                                        </label>
+                                        <select name="bloque" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1 text-[11px] font-bold text-slate-700 outline-none shadow-sm focus:border-slate-400 transition-colors">
+                                            <option value="MANANA" {% if t.bloque == 'MANANA' %}selected{% endif %}>☀️ Mañana (AM)</option>
+                                            <option value="TARDE" {% if t.bloque == 'TARDE' %}selected{% endif %}>🌙 Tarde (PM)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Quick-Teams (Si existen) -->
+                                    {% if staff_live %}
+                                    <div class="space-y-1 pt-1.5 border-t border-slate-250/20">
+                                        <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                                            <i class="bi bi-lightning-charge"></i> Asignar Equipo Existente
+                                        </label>
+                                        <div class="flex flex-wrap gap-1 mt-1">
+                                            {% for live in staff_live %}
+                                            <button type="button" 
+                                                    class="px-2 py-0.5 bg-white border border-slate-200 hover:bg-slate-900 hover:text-white text-slate-800 text-[8px] font-black rounded-lg uppercase tracking-wide transition-all shadow-sm cursor-pointer"
+                                                    onclick="applyQuickTeam('{{ t.id }}', '{{ live.user.id }}', [{% for asis in live.asistentes %}{{ asis.id }}{% if not forloop.last %},{% endif %}{% endfor %}])">
+                                                {{ live.team_name }}
+                                            </button>
+                                            {% endfor %}
                                         </div>
-                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+
+                                    <!-- Checkboxes de inspectores -->
+                                    <div class="space-y-1 pt-1.5 border-t border-slate-250/20">
+                                        <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1 mb-1">
+                                            <i class="bi bi-person-check"></i> Miembros del Equipo
+                                        </label>
+                                        <div class="grid grid-cols-1 gap-1.5 max-h-32 overflow-y-auto pr-1">
+                                            {% for ins in inspectores %}
+                                            <div class="flex items-center gap-2">
+                                                <input type="checkbox" name="inspectores_ids" value="{{ ins.id }}" 
+                                                       id="chk-{{ t.id }}-{{ ins.id }}"
+                                                       data-busy="{% if ins.id in busy_inspectors_ids %}true{% else %}false{% endif %}"
+                                                       class="w-3.5 h-3.5 rounded text-brand-red focus:ring-brand-red border-slate-350"
+                                                       {% if t.inspector_id == ins.id or ins in t.asistentes.all %}checked{% endif %}
+                                                       {% if ins.id in busy_inspectors_ids and t.inspector_id != ins.id and ins not in t.asistentes.all %}disabled{% endif %}>
+                                                <label id="lbl-{{ t.id }}-{{ ins.id }}" for="chk-{{ t.id }}-{{ ins.id }}" class="text-[11px] font-bold text-slate-700 flex flex-wrap items-center gap-1 cursor-pointer {% if ins.id in busy_inspectors_ids and t.inspector_id != ins.id and ins not in t.asistentes.all %}text-slate-400 cursor-not-allowed{% endif %}">
+                                                    <span>{{ ins.get_full_name }}</span>
+                                                    {% if ins.id in busy_inspectors_ids and t.inspector_id != ins.id and ins not in t.asistentes.all %}
+                                                    <span class="text-[7px] bg-slate-100 text-slate-400 px-1 rounded font-black uppercase">Ocupado</span>
+                                                    {% endif %}
+                                                    {% if t.inspector_id == ins.id %}
+                                                    <span class="text-[7px] bg-red-100 text-brand-red px-1 rounded font-black uppercase">👑 Líder</span>
+                                                    {% elif ins in t.asistentes.all %}
+                                                    <span class="text-[7px] bg-blue-100 text-blue-600 px-1 rounded font-black uppercase">Apoyo</span>
+                                                    {% endif %}
+                                                </label>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
                                     </div>
                                     <button type="submit" class="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-[9px] uppercase tracking-wider transition-all flex items-center justify-center gap-1 shadow-sm">
-                                        Guardar Equipo <i class="bi bi-people-fill"></i>
+                                        Guardar Asignación <i class="bi bi-save"></i>
                                     </button>
                                 </div>
                             </form>
@@ -369,13 +485,13 @@
                 <div class="divide-y divide-slate-50">
                     {% for live in staff_live %}
                     <div class="p-4 hover:bg-slate-50/40 transition-colors">
-                        <div class="flex items-center gap-3 mb-3">
+                        <div class="flex items-center gap-3 mb-2">
                             <div class="w-9 h-9 bg-slate-900 text-white rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow-md">
-                                {{ live.user.first_name|first }}
+                                E{{ live.team_name|slice:"7:" }}
                             </div>
                             <div class="flex-1 min-w-0">
-                                <p class="font-bold text-slate-800 text-xs truncate" title="{{ live.user.get_full_name }}">{{ live.user.get_full_name }}</p>
-                                <p class="text-[8px] font-black uppercase tracking-wider mt-1 flex items-center gap-1.5
+                                <p class="font-black text-slate-800 text-xs truncate" title="{{ live.team_name }}">{{ live.team_name }}</p>
+                                <p class="text-[8px] font-black uppercase tracking-wider mt-0.5 flex items-center gap-1.5
                                     {% if live.completados > 0 and live.proximos_turnos == 0 %}text-emerald-600{% elif live.ultimo_evento %}text-emerald-600{% else %}text-slate-400{% endif %}">
                                     <span class="relative flex h-2 w-2">
                                         {% if live.completados > 0 and live.proximos_turnos == 0 %}
@@ -399,6 +515,25 @@
                                 </p>
                             </div>
                         </div>
+                        
+                        <!-- Miembros del Equipo -->
+                        <div class="bg-slate-50/70 border border-slate-100 rounded-xl p-2.5 mb-2.5 space-y-1">
+                            <p class="text-[9px] text-slate-755 font-bold flex items-center gap-1">
+                                <i class="bi bi-crown-fill text-yellow-500"></i> <span class="font-black">Líder:</span> {{ live.user.get_full_name }}
+                            </p>
+                            {% if live.asistentes %}
+                            <p class="text-[9px] text-slate-600 font-medium flex items-start gap-1">
+                                <i class="bi bi-people-fill text-blue-500 mt-0.5"></i>
+                                <span>
+                                    <span class="font-bold">Apoyo:</span>
+                                    {% for asis in live.asistentes %}
+                                        {{ asis.get_full_name }}{% if not forloop.last %}, {% endif %}
+                                    {% endfor %}
+                                </span>
+                            </p>
+                            {% endif %}
+                        </div>
+
                         <div class="grid grid-cols-2 gap-2">
                             <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-100/50">
                                 <p class="text-xs font-black text-slate-800 leading-none">{{ live.completados }}</p>
@@ -479,7 +614,9 @@
                 <select name="lider_id" required class="text-xs font-bold text-slate-700 bg-transparent border-none focus:ring-0 outline-none py-1 px-1.5 max-w-[150px]">
                     <option value="">Seleccione...</option>
                     {% for ins in inspectores %}
-                    <option value="{{ ins.id }}">{{ ins.get_full_name }}</option>
+                    <option value="{{ ins.id }}" {% if ins.id in busy_inspectors_ids %}disabled class="text-slate-400"{% endif %}>
+                        {{ ins.get_full_name }}{% if ins.id in busy_inspectors_ids %} (Ocupado){% endif %}
+                    </option>
                     {% endfor %}
                 </select>
             </div>
@@ -494,8 +631,10 @@
                     <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest border-b pb-1.5 mb-1">Inspectores de Apoyo:</p>
                     {% for ins in inspectores %}
                     <div class="flex items-center gap-2 py-0.5">
-                        <input type="checkbox" name="asistentes_ids" value="{{ ins.id }}" id="asistente-lote-{{ ins.id }}" class="asistente-lote-check w-3.5 h-3.5 rounded text-brand-red focus:ring-brand-red border-slate-350">
-                        <label for="asistente-lote-{{ ins.id }}" class="text-[11px] font-bold text-slate-600 cursor-pointer select-none truncate">{{ ins.get_full_name }}</label>
+                        <input type="checkbox" name="asistentes_ids" value="{{ ins.id }}" id="asistente-lote-{{ ins.id }}" class="asistente-lote-check w-3.5 h-3.5 rounded text-brand-red focus:ring-brand-red border-slate-350" {% if ins.id in busy_inspectors_ids %}disabled{% endif %}>
+                        <label for="asistente-lote-{{ ins.id }}" class="text-[11px] font-bold {% if ins.id in busy_inspectors_ids %}text-slate-400 cursor-not-allowed{% else %}text-slate-650 cursor-pointer{% endif %} select-none truncate">
+                            {{ ins.get_full_name }}{% if ins.id in busy_inspectors_ids %} (Ocupado){% endif %}
+                        </label>
                     </div>
                     {% endfor %}
                 </div>
@@ -536,8 +675,33 @@ document.addEventListener('DOMContentLoaded', function () {
         map.invalidateSize();
     });
 
-    const iconLocal = (estado) => {
-        const color = estado === 'TERMINADO' ? '#10b981' : estado === 'REPROBADO' ? '#f59e0b' : '#3b82f6';
+    const coordinatesUsed = {};
+
+    function getUniqueLatLng(lat, lng) {
+        const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+        if (coordinatesUsed[key]) {
+            const count = coordinatesUsed[key];
+            coordinatesUsed[key] = count + 1;
+            const angle = count * (2 * Math.PI / 8);
+            const radius = 0.00012; // about 12-15 meters offset
+            return [lat + Math.sin(angle) * radius, lng + Math.cos(angle) * radius];
+        } else {
+            coordinatesUsed[key] = 1;
+            return [lat, lng];
+        }
+    }
+
+    const bounds = [];
+
+    const iconLocal = (estado, hasInspector) => {
+        let color = '#ef4444'; // Rojo por defecto: Sin asignar
+        if (estado === 'TERMINADO') {
+            color = '#10b981'; // Verde
+        } else if (estado === 'REPROBADO') {
+            color = '#f59e0b'; // Naranja
+        } else if (hasInspector === 'true') {
+            color = '#3b82f6'; // Azul: Asignado
+        }
         return L.divIcon({
             className: '',
             html: `<div style="width:14px;height:14px;background:${color};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.25)"></div>`,
@@ -547,18 +711,31 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     // Locales Programados (Aplicando deslocalización para evitar comas decimales que rompen JS)
-    {% for t in turnos %}
+    {% for t in turnos_todos %}
         {% if t.establecimiento.ubicacion %}
         try {
+            const lat = {{ t.establecimiento.ubicacion.y|unlocalize }};
+            const lng = {{ t.establecimiento.ubicacion.x|unlocalize }};
+            bounds.push([lat, lng]);
+            const uniqueLatLng = getUniqueLatLng(lat, lng);
             L.marker(
-                [{{ t.establecimiento.ubicacion.y|unlocalize }}, {{ t.establecimiento.ubicacion.x|unlocalize }}],
-                { icon: iconLocal('{{ t.estado }}') }
+                uniqueLatLng,
+                { icon: iconLocal('{{ t.estado }}', '{% if t.inspector %}true{% else %}false{% endif %}') }
             ).addTo(map).bindPopup(`
-                <div style="font-family:'Inter',sans-serif;min-width:160px">
+                <div style="font-family:'Inter',sans-serif;min-width:165px">
                     <p style="font-size:11px;font-weight:900;color:#1e293b;margin:0 0 4px">{{ t.establecimiento.nombre_comercial|escapejs }}</p>
-                    <p style="font-size:10px;color:#64748b;margin:0 0 6px">{{ t.establecimiento.direccion|escapejs }}</p>
-                    <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:#f1f5f9;color:#475569;padding:3px 8px;border-radius:20px">{{ t.get_estado_display|escapejs }}</span>
-                    <br><br><span style="font-size:9px;color:#94a3b8">Inspector Líder: {{ t.inspector.get_full_name|default:"Sin asignar"|escapejs }}</span>
+                    <p style="font-size:10px;color:#64748b;margin:0 0 4px">{{ t.establecimiento.direccion|escapejs }}</p>
+                    <p style="font-size:9px;color:#475569;margin:0 0 6px"><strong>Jornada:</strong> {{ t.get_bloque_display|escapejs }}</p>
+                    <div style="margin:0 0 8px">
+                        <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:#f1f5f9;color:#475569;padding:3px 8px;border-radius:20px">{{ t.get_estado_display|escapejs }}</span>
+                    </div>
+                    {% if t.team_name %}
+                        <span style="font-size:9px;color:#1e293b;font-weight:700"><strong>Asignado a:</strong> {{ t.team_name|escapejs }}</span><br>
+                    {% endif %}
+                    <span style="font-size:9px;color:#64748b"><strong>Líder:</strong> {{ t.inspector.get_full_name|default:"Sin asignar"|escapejs }}</span>
+                    {% if t.asistentes.all %}
+                        <br><span style="font-size:9px;color:#64748b"><strong>Apoyos:</strong> {% for asis in t.asistentes.all %}{{ asis.first_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                    {% endif %}
                 </div>
             `);
         } catch(e) { console.error("Error cargando punto local: ", e); }
@@ -569,20 +746,28 @@ document.addEventListener('DOMContentLoaded', function () {
     {% for live in staff_live %}
         {% if live.ultimo_evento and live.ultimo_evento.latitud and live.ultimo_evento.longitud %}
         try {
+            const lat = {{ live.ultimo_evento.latitud|unlocalize }};
+            const lng = {{ live.ultimo_evento.longitud|unlocalize }};
+            bounds.push([lat, lng]);
+            const uniqueLatLng = getUniqueLatLng(lat, lng);
             L.marker(
-                [{{ live.ultimo_evento.latitud|unlocalize }}, {{ live.ultimo_evento.longitud|unlocalize }}],
+                uniqueLatLng,
                 {
                     icon: L.divIcon({
                         className: '',
-                        html: `<div class="marker-inspector" style="background:#CC0000;color:white;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:900;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;box-shadow:0 4px 12px rgba(204,0,0,0.4);border:2px solid white">{{ live.user.first_name|escapejs }}</div>`,
+                        html: `<div class="marker-inspector" style="background:#CC0000;color:white;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:900;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;box-shadow:0 4px 12px rgba(204,0,0,0.4);border:2px solid white">{{ live.team_name|escapejs }}</div>`,
                         iconSize: [90, 30],
                         iconAnchor: [45, 15]
                     })
                 }
             ).addTo(map).bindPopup(`
-                <div style="font-family:'Inter',sans-serif;min-width:160px">
-                    <p style="font-size:11px;font-weight:900;color:#1e293b;margin:0 0 4px">{{ live.user.get_full_name|escapejs }}</p>
+                <div style="font-family:'Inter',sans-serif;min-width:180px">
+                    <p style="font-size:11px;font-weight:900;color:#1e293b;margin:0 0 4px">{{ live.team_name|escapejs }}</p>
                     <p style="font-size:10px;font-weight:700;color:{% if live.completados > 0 and live.proximos_turnos == 0 %}#10b981{% else %}#CC0000{% endif %};text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px">{% if live.completados > 0 and live.proximos_turnos == 0 %}RUTA FINALIZADA{% else %}{{ live.ultimo_evento.get_tipo_evento_display|escapejs }}{% endif %}</p>
+                    <p style="font-size:9px;color:#475569;margin:0 0 4px"><strong>Líder:</strong> {{ live.user.get_full_name|escapejs }}</p>
+                    {% if live.asistentes %}
+                        <p style="font-size:9px;color:#64748b;margin:0 0 6px"><strong>Apoyos:</strong> {% for asis in live.asistentes %}{{ asis.first_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+                    {% endif %}
                     <p style="font-size:9px;color:#94a3b8;margin:0">Último reporte: {{ live.ultimo_evento.fecha_evento|date:"H:i"|escapejs }}</p>
                 </div>
             `);
@@ -590,8 +775,17 @@ document.addEventListener('DOMContentLoaded', function () {
         {% endif %}
     {% endfor %}
 
+    // Ajustar límites del mapa dinámicamente
+    if (bounds.length > 0) {
+        if (bounds.length === 1) {
+            map.setView(bounds[0], 15);
+        } else {
+            map.fitBounds(bounds, { padding: [50, 50] });
+        }
+    }
+
     // ==========================================
-    // JS INTERACTIVO PARA ASIGNACIÓN EN LOTE (SOLUCIÓN 1)
+    // JS INTERACTIVO PARA ASIGNACIÓN EN LOTE CON PERSISTENCIA
     // ==========================================
     const checkboxes = document.querySelectorAll('.turno-lote-checkbox');
     const barraLote = document.getElementById('barra-lote-flotante');
@@ -601,20 +795,34 @@ document.addEventListener('DOMContentLoaded', function () {
     const menuDropdownAsistentes = document.getElementById('dropdown-asistentes-menu');
     const asistenteChecks = document.querySelectorAll('.asistente-lote-check');
 
+    // Cargar IDs seleccionados de sessionStorage
+    let savedLoteIds = [];
+    try {
+        savedLoteIds = JSON.parse(sessionStorage.getItem('selected_turnos_lote')) || [];
+    } catch(e) {
+        savedLoteIds = [];
+    }
+
+    // Marcar los checkboxes de la página actual que estén guardados
+    checkboxes.forEach(cb => {
+        if (savedLoteIds.includes(cb.value)) {
+            cb.checked = true;
+        }
+    });
+
     function actualizarBarraLote() {
-        const seleccionados = Array.from(checkboxes).filter(cb => cb.checked);
-        const count = seleccionados.length;
+        const count = savedLoteIds.length;
         
         if (count > 0) {
             contador.textContent = count;
             
-            // Limpiar y poblar inputs ocultos
+            // Limpiar y poblar inputs ocultos con todos los IDs guardados
             inputsContainer.innerHTML = '';
-            seleccionados.forEach(cb => {
+            savedLoteIds.forEach(id => {
                 const hiddenInput = document.createElement('input');
                 hiddenInput.type = 'hidden';
                 hiddenInput.name = 'turno_ids';
-                hiddenInput.value = cb.value;
+                hiddenInput.value = id;
                 inputsContainer.appendChild(hiddenInput);
             });
             
@@ -626,11 +834,33 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Escuchar cambios en los checkboxes de la página actual
     checkboxes.forEach(cb => {
-        cb.addEventListener('change', actualizarBarraLote);
+        cb.addEventListener('change', function() {
+            if (this.checked) {
+                if (!savedLoteIds.includes(this.value)) {
+                    savedLoteIds.push(this.value);
+                }
+            } else {
+                savedLoteIds = savedLoteIds.filter(id => id !== this.value);
+            }
+            sessionStorage.setItem('selected_turnos_lote', JSON.stringify(savedLoteIds));
+            actualizarBarraLote();
+        });
     });
 
-    // Manejo de Dropdown de Asistentes
+    // Inicializar barra
+    actualizarBarraLote();
+
+    // Limpiar sessionStorage al enviar el formulario de lote masivo
+    const formLoteMasivo = document.getElementById('form-lote-masivo');
+    if (formLoteMasivo) {
+        formLoteMasivo.addEventListener('submit', function() {
+            sessionStorage.removeItem('selected_turnos_lote');
+        });
+    }
+
+    // Manejo de Dropdown de Asistentes para Lote
     if (btnDropdownAsistentes) {
         btnDropdownAsistentes.addEventListener('click', function(e) {
             e.stopPropagation();
@@ -650,6 +880,66 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
+
+    // ==========================================
+    // JS PARA EL DROPDOWN DE ASISTENTES DE FILTROS
+    // ==========================================
+    const btnDropdownAsistentesFiltro = document.getElementById('btn-dropdown-asistentes-filtro');
+    const menuDropdownAsistentesFiltro = document.getElementById('dropdown-asistentes-filtro-menu');
+    const asistenteFiltroChecks = document.querySelectorAll('.asistente-filter-check, .asistente-filtro-check');
+
+    if (btnDropdownAsistentesFiltro) {
+        btnDropdownAsistentesFiltro.addEventListener('click', function(e) {
+            e.stopPropagation();
+            menuDropdownAsistentesFiltro.classList.toggle('hidden');
+        });
+        
+        document.addEventListener('click', function(e) {
+            if (menuDropdownAsistentesFiltro && !menuDropdownAsistentesFiltro.classList.contains('hidden') && !menuDropdownAsistentesFiltro.contains(e.target) && e.target !== btnDropdownAsistentesFiltro) {
+                menuDropdownAsistentesFiltro.classList.add('hidden');
+            }
+        });
+        
+        asistenteFiltroChecks.forEach(ch => {
+            ch.addEventListener('change', function() {
+                const checkedCount = Array.from(asistenteFiltroChecks).filter(c => c.checked).length;
+                document.getElementById('span-asistentes-filtro-label').textContent = `Apoyos (${checkedCount})`;
+            });
+        });
+    }
 });
+
+function applyQuickTeam(turnoId, leaderId, assistantIds) {
+    const checkboxes = document.querySelectorAll(`input[id^="chk-${turnoId}-"]`);
+    checkboxes.forEach(chk => {
+        const userId = parseInt(chk.value);
+        const label = document.getElementById(`lbl-${turnoId}-${userId}`);
+        
+        if (userId === parseInt(leaderId) || assistantIds.includes(userId)) {
+            chk.checked = true;
+            chk.disabled = false;
+            if (label) {
+                label.classList.remove('text-slate-400', 'cursor-not-allowed');
+                label.classList.add('text-slate-700', 'cursor-pointer');
+            }
+        } else {
+            chk.checked = false;
+            // Restore busy state if original data-busy says true
+            if (chk.dataset.busy === 'true') {
+                chk.disabled = true;
+                if (label) {
+                    label.classList.add('text-slate-400', 'cursor-not-allowed');
+                    label.classList.remove('text-slate-700', 'cursor-pointer');
+                }
+            } else {
+                chk.disabled = false;
+                if (label) {
+                    label.classList.remove('text-slate-400', 'cursor-not-allowed');
+                    label.classList.add('text-slate-700', 'cursor-pointer');
+                }
+            }
+        }
+    });
+}
 </script>
 {% endblock %}

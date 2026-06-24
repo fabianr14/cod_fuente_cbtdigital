@@ -190,6 +190,8 @@ class Turno(models.Model):
                 # Permitir la transición de REPROBADO a TERMINADO para la subsanación en ventanilla
                 if original.estado == 'REPROBADO' and self.estado == 'TERMINADO':
                     pass
+                elif getattr(self, '_bypass_state_transitions', False):
+                    pass
                 else:
                     raise ValidationError(f"No se puede modificar un turno que ya se encuentra en estado terminal: {original.estado}.")
 

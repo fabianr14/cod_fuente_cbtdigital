@@ -89,7 +89,7 @@
 
         <!-- COLUMNA DERECHA: HISTORIAL -->
         <div class="lg:col-span-7">
-            <div class="glass-card rounded-[2.5rem] relative border border-white/10 shadow-lg flex flex-col h-full min-h-[500px]">
+            <div class="glass-card rounded-[2.5rem] relative border border-white/10 shadow-lg flex flex-col h-full min-h-[500px] w-full min-w-0">
                 <div class="px-8 py-6 border-b border-white/10 bg-white/[0.02] flex flex-wrap justify-between items-center gap-4 rounded-t-[2.5rem]">
                     <h3 class="font-black text-white text-lg uppercase tracking-widest flex items-center gap-3">
                         <div class="apple-icon-wrapper apple-squircle sq-red w-10 h-10 flex items-center justify-center shrink-0">
@@ -99,14 +99,13 @@
                     </h3>
                     <span class="bg-white/5 border border-white/10 text-slate-300 text-xs font-black px-4 py-2 rounded-full shadow-sm">{{ historial|length }} Registros</span>
                 </div>
-                
-                <div class="p-6 md:p-0 overflow-visible">
+                          <div class="p-6 sm:p-8 overflow-x-auto scrollbar-thin w-full min-w-0">
                     <table class="w-full text-left text-sm border-collapse">
                         <thead class="bg-white/[0.01] text-slate-400 border-b border-white/10 text-[10px] uppercase font-black tracking-widest hidden md:table-header-group">
                             <tr>
-                                <th class="px-8 py-4">Fecha</th>
-                                <th class="px-6 py-4 text-center">Estado</th>
-                                <th class="px-8 py-4 text-right">Detalle</th>
+                                <th class="px-4 py-4">Fecha</th>
+                                <th class="px-4 py-4 text-center">Estado</th>
+                                <th class="px-4 py-4 text-right">Detalle</th>
                             </tr>
                         </thead>
                         <tbody class="block md:table-row-group space-y-4 md:space-y-0 text-base">
@@ -114,7 +113,7 @@
                             <tr class="bg-white/5 md:bg-transparent border border-white/10 md:border-0 rounded-2xl md:rounded-none p-5 md:p-0 hover:bg-white/[0.04] transition-colors group block md:table-row shadow-sm md:shadow-none md:border-b md:border-white/5">
                                 
                                 <!-- FECHA -->
-                                <td class="px-0 md:px-8 py-2 md:py-5 align-top block md:table-cell border-b md:border-0 border-white/5 pb-3 md:pb-0 mb-3 md:mb-0">
+                                <td class="px-0 md:px-4 py-2 md:py-5 align-top block md:table-cell border-b md:border-0 border-white/5 pb-3 md:pb-0 mb-3 md:mb-0">
                                     <div class="flex justify-between md:block items-center">
                                         <div>
                                             <div class="font-black text-white text-lg md:text-base">{{ turno.agenda.fecha|date:"d/m/Y" }}</div>
@@ -122,9 +121,9 @@
                                         </div>
                                     </div>
                                 </td>
-
-                                <!-- ESTADO -->
-                                <td class="px-0 md:px-6 py-2 md:py-5 text-left md:text-center align-top block md:table-cell mb-3 md:mb-0">
+ 
+                                 <!-- ESTADO -->
+                                <td class="px-0 md:px-4 py-2 md:py-5 text-left md:text-center align-top block md:table-cell mb-3 md:mb-0">
                                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest md:hidden mr-3">Estado:</span>
                                     {% if turno.estado == 'CONFIRMADO' %}
                                         <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Aprobado</span>
@@ -155,9 +154,9 @@
                                          <span class="inline-flex items-center px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-white/5 text-slate-300 border border-white/10">{{ turno.get_estado_display }}</span>
                                     {% endif %}
                                 </td>
-
-                                <!-- DETALLE -->
-                                <td class="px-0 md:px-8 py-2 md:py-5 text-left md:text-right align-top block md:table-cell text-white">
+ 
+                                 <!-- DETALLE -->
+                                 <td class="px-0 md:px-4 py-2 md:py-5 text-left md:text-right align-top block md:table-cell text-white">
                                     {% if turno.numero_formulario %}
                                         <div class="flex md:justify-end items-center gap-3">
                                             <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest md:hidden">Formulario:</span>

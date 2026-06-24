@@ -157,6 +157,10 @@
                         <i class="bi bi-folder2-open text-lg {% if request.resolver_match.url_name == 'directorio_establecimientos' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
                         Directorio
                     </a>
+                    <a href="{% url 'carga_masiva_locales' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'carga_masiva_locales' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
+                        <i class="bi bi-file-earmark-excel text-lg {% if request.resolver_match.url_name == 'carga_masiva_locales' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
+                        Carga Masiva
+                    </a>
                     <a href="{% url 'generar_informe_mensual' %}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-slate-50 hover:text-brand-red transition-all group {% if request.resolver_match.url_name == 'generar_informe_mensual' %}bg-red-50 text-brand-red shadow-sm active-nav-item{% else %}text-slate-600{% endif %}">
                         <i class="bi bi-file-earmark-text text-lg {% if request.resolver_match.url_name == 'generar_informe_mensual' %}text-brand-red{% else %}text-slate-400 group-hover:text-brand-red{% endif %}"></i>
                         Informes Mensuales
@@ -253,8 +257,7 @@
                         
                         <div id="dropdownNotif" class="hidden fixed sm:absolute top-16 right-4 sm:top-auto sm:right-0 sm:mt-4 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white rounded-3xl shadow-apple-hover border border-slate-200 overflow-hidden z-50 origin-top-right text-slate-800">
                             <div class="px-5 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-                                <h3 class="text-sm font-black text-slate-800 tracking-tight">Mis Notificaciones</h3>
-                                <button onclick="markAsRead(0)" class="text-[10px] font-bold text-red-500 hover:text-red-700 uppercase tracking-widest bg-red-50 px-2 py-1 rounded-lg transition-colors">Limpiar Todas</button>
+                                <a href="javascript:void(0)" onclick="markAsRead(0)" class="text-[10px] font-bold text-red-500 hover:text-red-700 uppercase tracking-widest bg-red-50 px-2 py-1 rounded-lg transition-colors cursor-pointer inline-block">Limpiar Todas</a>
                             </div>
                             <ul id="notif-list" class="max-h-[60vh] sm:max-h-80 overflow-y-auto">
                                 <li class="p-8 text-center text-slate-400 font-medium">Sin novedades</li>

@@ -4,7 +4,7 @@
 //  + Network-First para el resto de la aplicación
 // ============================================================
 
-const CACHE_NAME = 'cbt-portal-v9';
+const CACHE_NAME = 'cbt-portal-v10';
 
 // Recursos estáticos: siempre se precachean en la instalación
 const STATIC_ASSETS = [

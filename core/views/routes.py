@@ -38,7 +38,7 @@ def hoja_ruta(request):
 
     if request.user.is_superuser:
         # El Administrador planifica y visualiza por subgrupos y jornadas estrictas
-        filtro_zona = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN_CENTRO'
+        filtro_zona = 'GONZALEZ_SUAREZ' if zona == 'NORTE' else 'TULCAN'
         pendientes_qs = Turno.objects.filter(
             id=Subquery(latest_turno_id),
             estado__in=['CONFIRMADO', 'EJECUTADA'],
